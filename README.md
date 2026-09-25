@@ -14,7 +14,7 @@ Business context for agents is in [AGENTS.md](AGENTS.md). The pipeline and hub t
    - `FORECAST_SPREADSHEET_ID` — the forecast workbook. Automations only read it.
    - `QBO_REALM_ID` — QuickBooks Online company id, used by the QBO health check
 3. Copy `config/credentials.example.json` to `config/credentials.json`. Fill in n8n credential **names** for `qbo`, `qbt`, `qbtime`, `sheets`, and `notify`. Leave tokens in n8n Cloud. `credentials.json` and `.env` are gitignored. `npm run n8n:list` prints credential id, name, and type for that file.
-4. Put anonymized CSV exports of the real sheets in `/samples` when you have them. That folder is gitignored. Read the files locally; do not commit them.
+4. Put anonymized CSV or XLSX exports of the real sheets in `/samples` when you have them. That folder is gitignored. Read the files locally; do not commit them. Column layouts are in [docs/source-sheets.md](docs/source-sheets.md).
 5. Check the repo:
 
 ```bash
@@ -33,18 +33,20 @@ No `npm install` is required. Tests use Node's built-in test runner.
 workflows/lib|recipes|health   n8n workflow JSON (lib-*, recipe-*, health-*)
 recipes/                        one JSON config per scheduled job
 src/schemas/                    canonical record JSON Schemas and JSDoc
-src/transforms/                 pure functions, node:test, fixtures
+src/transforms/                 pure functions, including sheet-parse.js; node:test; fixtures
 config/                         credentials.example.json
 scripts/validate-recipes.js     checks /recipes against the hub write rules
-docs/                           architecture notes
-samples/                        local anonymized sheet exports
+docs/                           architecture and source-sheet layouts
+samples/                        local anonymized CSV/XLSX exports (gitignored)
 ```
 
 ## Conventions
 
-- Adapters (`lib-<source>-fetch`) emit canonical records. Transforms do not know about QuickBooks field names. Operating can replace a source in January by adding `lib-operating-fetch`.
+- Adapters (`lib-<source>-fetch`) emit canonical records. Transforms do not know about QuickBooks field names. Operating or Bonsai can replace a source in January by adding `lib-operating-fetch` or `lib-bonsai-fetch`.
 - Workflow JSON uses `{{cred:qbo}}` style placeholders. Resolve them from `config/credentials.json`.
-- Writes go to the hub only, on `raw_*`, `*_exceptions`, `*_status`, and `_sync_log`. `client_map` is read-only. The forecast sheet is never written.
+- Writes go to the hub only, on `raw_*`, `qb_projects`, `*_exceptions`, `*_status`, `alerts`, and `_sync_log`. `client_map` is read-only. The forecast workbook, its Retainers tab, and the per-client retainer workbooks are never written.
+- A forecast row is one client plus one project. Invoice numbers are not a row key. Parse sheets by header label (`src/transforms/sheet-parse.js`).
+- Alert rows are written to the hub `alerts` tab. Slack delivery comes later and stays swappable.
 - Recipe config (`schedule`, `lookback`, hub tabs, `write.mode` of `replace` | `append` | `upsert`, `key_column`) lives in `/recipes` and must match `recipes/schema.json`.
-- Look up n8n node schemas with n8n-mcp and validate workflows before adding JSON. Do not guess node parameters.
+- Always use n8n-mcp to look up node schemas and validate workflows. Never guess node parameters.
 - Keep business rules in `src/transforms`, covered by `npm test`.

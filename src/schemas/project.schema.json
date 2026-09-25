@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project",
+  "title": "Project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source_system", "source_id", "customer", "project_name", "active"],
+  "properties": {
+    "source_system": {
+      "type": "string",
+      "enum": ["qbo", "operating", "bonsai"]
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "QuickBooks project id when the source has one. Preferred forecast match key."
+    },
+    "customer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "active": {
+      "type": "boolean"
+    }
+  }
+}

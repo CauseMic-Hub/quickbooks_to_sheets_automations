@@ -1,0 +1,80 @@
+[
+  {
+    "results": {
+      "timesheets": {
+        "9001": {
+          "id": 9001,
+          "user_id": 42,
+          "jobcode_id": 200,
+          "duration": 7200,
+          "date": "2026-08-03",
+          "type": "regular",
+          "active": "1"
+        },
+        "9002": {
+          "id": 9002,
+          "user_id": 42,
+          "jobcode_id": 100,
+          "duration": 3600,
+          "date": "2026-08-04",
+          "type": "regular",
+          "active": 1,
+          "notes": "top-level customer, no project"
+        },
+        "9003": {
+          "id": 9003,
+          "user_id": 42,
+          "jobcode_id": 200,
+          "duration": 1800,
+          "date": "2026-08-05",
+          "type": "regular",
+          "active": "0"
+        }
+      }
+    },
+    "more": false,
+    "supplemental_data": {
+      "jobcodes": {
+        "200": {
+          "id": 200,
+          "parent_id": 100,
+          "name": "Website",
+          "billable": true,
+          "type": "regular",
+          "active": true
+        }
+      },
+      "users": {
+        "42": {
+          "id": 42,
+          "first_name": "Avery",
+          "last_name": "Nguyen",
+          "active": true
+        }
+      }
+    }
+  },
+  {
+    "results": {
+      "jobcodes": {
+        "100": {
+          "id": 100,
+          "parent_id": 0,
+          "name": "Harbor Food Bank",
+          "billable": false,
+          "type": "regular",
+          "active": true
+        },
+        "200": {
+          "id": 200,
+          "parent_id": 100,
+          "name": "Website",
+          "billable": true,
+          "type": "regular",
+          "active": true
+        }
+      }
+    },
+    "more": false
+  }
+]

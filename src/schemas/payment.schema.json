@@ -7,38 +7,40 @@
   "required": [
     "source_system",
     "source_id",
-    "txn_date",
     "customer",
-    "total",
-    "unapplied",
-    "applied_to"
+    "project_id",
+    "date",
+    "amount",
+    "linked_invoice_ids"
   ],
   "properties": {
     "source_system": {
       "type": "string",
-      "enum": ["qbo", "operating"]
+      "enum": ["qbo", "operating", "bonsai"]
     },
     "source_id": {
       "type": "string",
       "minLength": 1
     },
-    "txn_date": {
-      "type": "string",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-    },
     "customer": {
       "type": "string",
       "minLength": 1
     },
-    "total": {
-      "type": "number",
-      "description": "Payment amount."
+    "project_id": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "description": "QuickBooks project id when the payment is tied to one."
     },
-    "unapplied": {
-      "type": "number",
-      "description": "Portion not applied to invoices."
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     },
-    "applied_to": {
+    "amount": {
+      "type": "number"
+    },
+    "linked_invoice_ids": {
       "type": "array",
       "items": {
         "type": "string",

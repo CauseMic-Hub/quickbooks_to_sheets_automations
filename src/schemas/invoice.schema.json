@@ -10,6 +10,7 @@
     "doc_number",
     "customer",
     "project",
+    "project_id",
     "txn_date",
     "due_date",
     "total",
@@ -20,7 +21,7 @@
   "properties": {
     "source_system": {
       "type": "string",
-      "enum": ["qbo", "operating"],
+      "enum": ["qbo", "operating", "bonsai"],
       "description": "System that issued the invoice."
     },
     "source_id": {
@@ -41,6 +42,13 @@
         { "type": "string", "minLength": 1 },
         { "type": "null" }
       ]
+    },
+    "project_id": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "description": "QuickBooks project id when the invoice is tied to one. Null when it is not."
     },
     "txn_date": {
       "type": "string",

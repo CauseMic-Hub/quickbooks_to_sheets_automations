@@ -1,6 +1,6 @@
 {
   "id": "recipe-cash-flow",
-  "description": "Monthly QuickBooks Online extract for finance review. Lookback limits paid invoices and payments. Open and overdue invoices are included at any age. Ending cash and payroll are the Balance Sheet and Profit & Loss as of the lookback end. Hub tabs only; the forecast workbook stays untouched.",
+  "description": "Monthly QuickBooks Online extract for finance review. Lookback limits paid invoices and payments. Open and overdue invoices are included at any age. Ending cash and payroll are the Balance Sheet and Profit & Loss as of the lookback end. The forecast workbook is read-only. A forecast row is one client plus one project, not one invoice.",
   "schedule": {
     "cron": "0 6 1 * *",
     "timezone": "America/Los_Angeles"

@@ -1,3 +1,4 @@
+// Hour-bank draft. The retainer model in AGENTS.md uses the forecast Retainers tab and one hourly rate.
 const PERIOD = /^\d{4}-\d{2}$/;
 
 /**

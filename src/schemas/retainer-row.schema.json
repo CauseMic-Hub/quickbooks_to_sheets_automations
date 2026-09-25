@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "retainer_row",
+  "title": "Retainer row",
+  "description": "One project from the read-only forecast Retainers tab. Rate is that project's only hourly rate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "client",
+    "project",
+    "status",
+    "rate",
+    "notes",
+    "total_contract_value",
+    "total_paid",
+    "earned_to_date",
+    "unearned_paid"
+  ],
+  "properties": {
+    "client": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "description": "On Track, At Risk, or another label from the Status column."
+    },
+    "rate": {
+      "type": "number",
+      "description": "Hourly rate from the Rate column. One rate per project."
+    },
+    "notes": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }]
+    },
+    "total_contract_value": {
+      "anyOf": [{ "type": "number" }, { "type": "null" }]
+    },
+    "total_paid": {
+      "anyOf": [{ "type": "number" }, { "type": "null" }]
+    },
+    "earned_to_date": {
+      "anyOf": [{ "type": "number" }, { "type": "null" }]
+    },
+    "unearned_paid": {
+      "anyOf": [{ "type": "number" }, { "type": "null" }],
+      "description": "Unearned (Paid) column."
+    }
+  }
+}

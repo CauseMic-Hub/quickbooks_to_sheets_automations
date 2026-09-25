@@ -14,10 +14,10 @@ export const RECIPE_FIELDS = [
 ];
 
 export const TAB_PATTERN =
-  '^(raw_[a-z0-9_]+|[a-z0-9_]+_exceptions|[a-z0-9_]+_status|_sync_log)$';
+  '^(raw_[a-z0-9_]+|qb_projects|[a-z0-9_]+_exceptions|[a-z0-9_]+_status|alerts|_sync_log)$';
 
 export const WRITE_MODES = ['replace', 'append', 'upsert'];
-export const SOURCES = ['qbo', 'qbt', 'operating'];
+export const SOURCES = ['qbo', 'qbt', 'operating', 'bonsai'];
 export const ALERTS = ['overdue_invoice', 'below_threshold', 'negative_balance'];
 
 const TAB_RE = new RegExp(TAB_PATTERN);
@@ -155,7 +155,7 @@ function checkHub(hub, fail) {
     if (tab === 'client_map' || /forecast/i.test(String(tab))) {
       fail(`refusing write tab ${tab}`);
     } else if (typeof tab !== 'string' || !TAB_RE.test(tab)) {
-      fail(`tab ${tab} must be raw_*, *_exceptions, *_status, or _sync_log`);
+      fail(`tab ${tab} must be raw_*, qb_projects, *_exceptions, *_status, alerts, or _sync_log`);
     }
   }
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "project_terms",
   "title": "Project terms",
-  "description": "Read model mapped from the hub client_map tab. Transforms take this shape; they do not read sheet headers.",
+  "description": "Earlier hour-bank input still accepted by evaluateRetainers. Product retainer balances come from retainer_row on the forecast Retainers tab, which holds the single hourly rate.",
   "type": "object",
   "additionalProperties": false,
   "required": ["customer", "project", "allotment_hours", "replenish_threshold", "hold"],
@@ -18,7 +18,7 @@
     "allotment_hours": {
       "type": "number",
       "minimum": 0,
-      "description": "Retainer hour bank for the project. v1 is hours, not dollars."
+      "description": "Hour bank used only by the earlier evaluateRetainers draft."
     },
     "replenish_threshold": {
       "type": "number",

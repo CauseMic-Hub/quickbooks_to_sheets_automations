@@ -46,6 +46,23 @@ describe('recipe configs', () => {
     );
   });
 
+  it('allows qb_projects, alerts, and a bonsai source', () => {
+    const errors = validateRecipe(
+      recipe({
+        sources: ['bonsai'],
+        hub: {
+          tabs: {
+            projects: 'qb_projects',
+            alerts: 'alerts',
+            invoices: 'raw_invoices',
+          },
+        },
+      }),
+      'example.json',
+    );
+    assert.deepEqual(errors, []);
+  });
+
   it('refuses forecast tabs, client_map writes, and a missing key column', () => {
     const forecast = validateRecipe(
       recipe({

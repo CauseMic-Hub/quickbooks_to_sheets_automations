@@ -1,0 +1,15 @@
+[
+  ["CauseMic Cash Flow Forecast"],
+  ["Last Updated:", "9/1/2026"],
+  [],
+  ["Paid"],
+  ["Pending Signature"],
+  ["Overdue"],
+  ["Retainer Replenishment"],
+  ["Invoiced not paid"],
+  [],
+  ["", "", "", "", "", "", "", "2022", "", "", "2023", ""],
+  ["Client", "Project", "Contract Status", "Contract Type", "Total Contract Value", "Payment Terms", "Notes", "Oct", "Nov", "Dec", "Jan", "Feb"],
+  ["Harbor Clinic", "Annual Plan", "Active", "Retainer", "$24,000.00", "Net 15", "Q1 note", "$1,234.50", "-$216.00", "-", "$800.00", ""],
+  ["Harbor Clinic", "Website", "Active", "Value Based", "$10,000.00", "Due on receipt", "", "", "$2,000.00", "", "", "$0.00"]
+]

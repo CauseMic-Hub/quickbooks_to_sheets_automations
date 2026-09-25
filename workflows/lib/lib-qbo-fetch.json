@@ -1,0 +1,704 @@
+{
+  "name": "lib-qbo-fetch",
+  "nodes": [
+    {
+      "id": "c0a10001-0001-4000-8000-000000000001",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "mode",
+              "type": "string"
+            },
+            {
+              "name": "entity",
+              "type": "string"
+            },
+            {
+              "name": "where",
+              "type": "string"
+            },
+            {
+              "name": "startDate",
+              "type": "string"
+            },
+            {
+              "name": "endDate",
+              "type": "string"
+            },
+            {
+              "name": "asOf",
+              "type": "string"
+            },
+            {
+              "name": "reportName",
+              "type": "string"
+            },
+            {
+              "name": "reportParams",
+              "type": "object"
+            },
+            {
+              "name": "includeProjects",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000002",
+      "name": "Plan requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [];"
+      },
+      "notes": "@source src/transforms/qbo.js",
+      "notesInFlow": true
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000003",
+      "name": "Route mode",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "mode-entity",
+                    "leftValue": "={{ $json.mode }}",
+                    "rightValue": "entity",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "mode-report",
+                    "leftValue": "={{ $json.mode }}",
+                    "rightValue": "report",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000004",
+      "name": "Route entity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        -80
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "or",
+                "conditions": [
+                  {
+                    "id": "entity-invoice",
+                    "leftValue": "={{ $json.entity }}",
+                    "rightValue": "Invoice",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  },
+                  {
+                    "id": "entity-payment",
+                    "leftValue": "={{ $json.entity }}",
+                    "rightValue": "Payment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "or",
+                "conditions": [
+                  {
+                    "id": "entity-customer",
+                    "leftValue": "={{ $json.entity }}",
+                    "rightValue": "Customer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  },
+                  {
+                    "id": "entity-project",
+                    "leftValue": "={{ $json.entity }}",
+                    "rightValue": "Project",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000005",
+      "name": "Query invoices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://quickbooks.api.intuit.com/v3/company/{{env:QBO_REALM_ID}}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "quickBooksOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Plan requests').first().json.queries.invoice }}"
+            },
+            {
+              "name": "minorversion",
+              "value": "75"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "query",
+                    "value": "={{ $('Plan requests').first().json.queries.invoice.replace(/STARTPOSITION \\d+/, 'STARTPOSITION ' + (((($response.body || {}).QueryResponse || {}).startPosition || 1) + (((($response.body || {}).QueryResponse || {}).Invoice || []).length))) }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ (((($response.body || {}).QueryResponse || {}).Invoice || []).length) < 1000 }}",
+              "limitPagesFetched": false,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "{{cred:qbo}}",
+          "name": "QBO"
+        }
+      },
+      "notes": "QuickBooks Online query. Predefined credential type quickBooksOAuth2Api. Pages with STARTPOSITION and MAXRESULTS 1000 until a short page."
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000006",
+      "name": "Query payments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://quickbooks.api.intuit.com/v3/company/{{env:QBO_REALM_ID}}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "quickBooksOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Plan requests').first().json.queries.payment }}"
+            },
+            {
+              "name": "minorversion",
+              "value": "75"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "query",
+                    "value": "={{ $('Plan requests').first().json.queries.payment.replace(/STARTPOSITION \\d+/, 'STARTPOSITION ' + (((($response.body || {}).QueryResponse || {}).startPosition || 1) + (((($response.body || {}).QueryResponse || {}).Payment || []).length))) }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ (((($response.body || {}).QueryResponse || {}).Payment || []).length) < 1000 }}",
+              "limitPagesFetched": false,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "{{cred:qbo}}",
+          "name": "QBO"
+        }
+      },
+      "notes": "QuickBooks Online query. Predefined credential type quickBooksOAuth2Api. Pages with STARTPOSITION and MAXRESULTS 1000 until a short page."
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000007",
+      "name": "Query customers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://quickbooks.api.intuit.com/v3/company/{{env:QBO_REALM_ID}}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "quickBooksOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Plan requests').first().json.queries.customer }}"
+            },
+            {
+              "name": "minorversion",
+              "value": "75"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "query",
+                    "value": "={{ $('Plan requests').first().json.queries.customer.replace(/STARTPOSITION \\d+/, 'STARTPOSITION ' + (((($response.body || {}).QueryResponse || {}).startPosition || 1) + (((($response.body || {}).QueryResponse || {}).Customer || []).length))) }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ (((($response.body || {}).QueryResponse || {}).Customer || []).length) < 1000 }}",
+              "limitPagesFetched": false,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "{{cred:qbo}}",
+          "name": "QBO"
+        }
+      },
+      "notes": "QuickBooks Online query. Predefined credential type quickBooksOAuth2Api. Pages with STARTPOSITION and MAXRESULTS 1000 until a short page."
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000008",
+      "name": "Query customer list",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        280
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://quickbooks.api.intuit.com/v3/company/{{env:QBO_REALM_ID}}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "quickBooksOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Plan requests').first().json.queries.customer }}"
+            },
+            {
+              "name": "minorversion",
+              "value": "75"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "query",
+                    "value": "={{ $('Plan requests').first().json.queries.customer.replace(/STARTPOSITION \\d+/, 'STARTPOSITION ' + (((($response.body || {}).QueryResponse || {}).startPosition || 1) + (((($response.body || {}).QueryResponse || {}).Customer || []).length))) }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ (((($response.body || {}).QueryResponse || {}).Customer || []).length) < 1000 }}",
+              "limitPagesFetched": false,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "{{cred:qbo}}",
+          "name": "QBO"
+        }
+      },
+      "notes": "QuickBooks Online query. Predefined credential type quickBooksOAuth2Api. Pages with STARTPOSITION and MAXRESULTS 1000 until a short page."
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000009",
+      "name": "Merge entity pages",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1400,
+        -80
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "numberInputs": 3,
+        "options": {}
+      }
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000010",
+      "name": "Report request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        840,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://quickbooks.api.intuit.com/v3/company/{{env:QBO_REALM_ID}}/reports/{{ $('When called').first().json.reportName }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "quickBooksOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify($('Plan requests').first().json.reportParams) }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "{{cred:qbo}}",
+          "name": "QBO"
+        }
+      },
+      "notes": "BalanceSheet or ProfitAndLoss via HTTP Request with the predefined QuickBooks OAuth2 credential."
+    },
+    {
+      "id": "c0a10001-0001-4000-8000-000000000011",
+      "name": "Map records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [];"
+      },
+      "notes": "@source src/transforms/qbo.js",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Plan requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan requests": {
+      "main": [
+        [
+          {
+            "node": "Route mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route mode": {
+      "main": [
+        [
+          {
+            "node": "Route entity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route entity": {
+      "main": [
+        [
+          {
+            "node": "Query invoices",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Query payments",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Query customers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Query customer list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query invoices": {
+      "main": [
+        [
+          {
+            "node": "Merge entity pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query payments": {
+      "main": [
+        [
+          {
+            "node": "Merge entity pages",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Query customers": {
+      "main": [
+        [
+          {
+            "node": "Merge entity pages",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge entity pages": {
+      "main": [
+        [
+          {
+            "node": "Map records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query customer list": {
+      "main": [
+        [
+          {
+            "node": "Map records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report request": {
+      "main": [
+        [
+          {
+            "node": "Map records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "any"
+  },
+  "tags": [
+    "repo-managed"
+  ]
+}

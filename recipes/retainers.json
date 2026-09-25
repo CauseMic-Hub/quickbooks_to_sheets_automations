@@ -1,8 +1,8 @@
 {
   "id": "recipe-retainers",
-  "description": "Monthly QuickBooks Time billable hours for the prior month. Computes retainer usage and remaining hours per project. Flags projects below replenish_threshold or with a negative balance, and skips alerts when hold is set.",
+  "description": "Monthly QuickBooks Time billable hours for the prior month, run around the 3rd business day because hours are logged late. The cron is the 3rd of the month until business-day adjustment exists. Rates and dollar balances come from the read-only forecast Retainers tab. Each project has one hourly rate. Flag below-threshold and negative balances.",
   "schedule": {
-    "cron": "0 7 1 * *",
+    "cron": "0 7 3 * *",
     "timezone": "America/Los_Angeles"
   },
   "lookback": {

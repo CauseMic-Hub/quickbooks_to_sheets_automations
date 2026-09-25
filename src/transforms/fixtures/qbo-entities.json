@@ -1,0 +1,91 @@
+{
+  "customers": [
+    {
+      "Id": "10",
+      "DisplayName": "Harbor Food Bank",
+      "Active": true,
+      "Job": false,
+      "IsProject": false
+    },
+    {
+      "Id": "11",
+      "DisplayName": "Website",
+      "Active": true,
+      "Job": true,
+      "IsProject": true,
+      "ParentRef": { "value": "10", "name": "Harbor Food Bank" },
+      "FullyQualifiedName": "Harbor Food Bank:Website"
+    },
+    {
+      "Id": "12",
+      "DisplayName": "Old job",
+      "Active": true,
+      "Job": true,
+      "IsProject": false,
+      "ParentRef": { "value": "10", "name": "Harbor Food Bank" }
+    }
+  ],
+  "invoices": [
+    {
+      "Id": "1001",
+      "DocNumber": "1042",
+      "TxnDate": "2026-08-01",
+      "DueDate": "2026-08-15",
+      "TotalAmt": 4000,
+      "Balance": 4000,
+      "CustomerRef": { "value": "11", "name": "Website" }
+    },
+    {
+      "Id": "1002",
+      "DocNumber": "1046",
+      "TxnDate": "2026-08-02",
+      "DueDate": "2026-09-15",
+      "TotalAmt": 900,
+      "Balance": 900,
+      "CustomerRef": { "value": "10", "name": "Harbor Food Bank" },
+      "ProjectRef": { "value": "11", "name": "Website" }
+    },
+    {
+      "Id": "1003",
+      "DocNumber": "1044",
+      "TxnDate": "2026-07-01",
+      "DueDate": "2026-08-01",
+      "TotalAmt": 2000,
+      "Balance": 0,
+      "CustomerRef": { "value": "11", "name": "Website" },
+      "LinkedTxn": [{ "TxnId": "500", "TxnType": "Payment" }]
+    },
+    {
+      "Id": "1004",
+      "DocNumber": "1047",
+      "TxnDate": "2026-07-02",
+      "DueDate": "2026-07-20",
+      "TotalAmt": 300,
+      "Balance": 100,
+      "CustomerRef": { "value": "12", "name": "Old job" }
+    }
+  ],
+  "payments": [
+    {
+      "Id": "500",
+      "TxnDate": "2026-08-10",
+      "TotalAmt": 1500,
+      "CustomerRef": { "value": "10", "name": "Harbor Food Bank" },
+      "Line": [{ "Amount": 1500, "LinkedTxn": [{ "TxnId": "1003", "TxnType": "Invoice" }] }]
+    },
+    {
+      "Id": "501",
+      "TxnDate": "2026-08-20",
+      "TotalAmt": 500,
+      "CustomerRef": { "value": "10", "name": "Harbor Food Bank" },
+      "Line": [{ "Amount": 500, "LinkedTxn": [{ "TxnId": "1003", "TxnType": "Invoice" }] }]
+    },
+    {
+      "Id": "502",
+      "TxnDate": "2026-08-05",
+      "TotalAmt": 200,
+      "CustomerRef": { "value": "11", "name": "Website" },
+      "Line": [{ "Amount": 200, "LinkedTxn": [{ "TxnId": "1001", "TxnType": "Invoice" }] }]
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "name": "lib-qbtime-fetch",
+  "nodes": [
+    {
+      "id": "c0a10002-0001-4000-8000-000000000001",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "startDate",
+              "type": "string"
+            },
+            {
+              "name": "endDate",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c0a10002-0001-4000-8000-000000000002",
+      "name": "Timesheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://rest.tsheets.com/api/v1/timesheets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "start_date",
+              "value": "={{ $('When called').first().json.startDate }}"
+            },
+            {
+              "name": "end_date",
+              "value": "={{ $('When called').first().json.endDate }}"
+            },
+            {
+              "name": "supplemental_data",
+              "value": "yes"
+            },
+            {
+              "name": "on_the_clock",
+              "value": "no"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.more !== true }}",
+              "limitPagesFetched": false,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{cred:qbtime}}",
+          "name": "QuickBooks Time"
+        }
+      },
+      "notes": "QuickBooks Time (TSheets). Header Auth credential {{cred:qbtime}}, separate from QuickBooks Online. Page until more is false."
+    },
+    {
+      "id": "c0a10002-0001-4000-8000-000000000003",
+      "name": "Jobcodes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        140
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://rest.tsheets.com/api/v1/jobcodes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "parent_ids",
+              "value": "-1"
+            },
+            {
+              "name": "type",
+              "value": "all"
+            },
+            {
+              "name": "active",
+              "value": "both"
+            },
+            {
+              "name": "supplemental_data",
+              "value": "no"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.more !== true }}",
+              "limitPagesFetched": false,
+              "requestInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{cred:qbtime}}",
+          "name": "QuickBooks Time"
+        }
+      },
+      "notes": "QuickBooks Time (TSheets). Header Auth credential {{cred:qbtime}}, separate from QuickBooks Online. Page until more is false."
+    },
+    {
+      "id": "c0a10002-0001-4000-8000-000000000004",
+      "name": "Merge time pages",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        640,
+        20
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "numberInputs": 2,
+        "options": {}
+      }
+    },
+    {
+      "id": "c0a10002-0001-4000-8000-000000000005",
+      "name": "Map time entries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        20
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [];"
+      },
+      "notes": "@source src/transforms/qbtime.js",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Timesheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Jobcodes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Timesheets": {
+      "main": [
+        [
+          {
+            "node": "Merge time pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobcodes": {
+      "main": [
+        [
+          {
+            "node": "Merge time pages",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge time pages": {
+      "main": [
+        [
+          {
+            "node": "Map time entries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "any"
+  },
+  "tags": [
+    "repo-managed"
+  ]
+}

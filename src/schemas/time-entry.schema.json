@@ -17,7 +17,7 @@
   "properties": {
     "source_system": {
       "type": "string",
-      "enum": ["qbt", "operating"]
+      "enum": ["qbt", "operating", "bonsai"]
     },
     "source_id": {
       "type": "string",

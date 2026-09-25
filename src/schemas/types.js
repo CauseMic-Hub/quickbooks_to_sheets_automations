@@ -3,8 +3,9 @@
  * Field lists are checked against the sibling JSON Schemas in schemas.test.js.
  */
 
-/** @typedef {'qbo' | 'operating'} InvoiceSource */
-/** @typedef {'qbt' | 'operating'} TimeSource */
+/** @typedef {'qbo' | 'operating' | 'bonsai'} InvoiceSource */
+/** @typedef {'qbt' | 'operating' | 'bonsai'} TimeSource */
+/** @typedef {'qbo' | 'operating' | 'bonsai'} ProjectSource */
 /** @typedef {'paid' | 'overdue' | 'open'} InvoiceStatus */
 
 /**
@@ -14,6 +15,7 @@
  * @property {string} doc_number
  * @property {string} customer
  * @property {string | null} project
+ * @property {string | null} project_id
  * @property {string} txn_date ISO date YYYY-MM-DD
  * @property {string | null} due_date
  * @property {number} total
@@ -23,15 +25,23 @@
  */
 
 /**
- * Payment against one or more invoices. QBO payments are customer-level, so there is no project.
  * @typedef {object} Payment
  * @property {InvoiceSource} source_system
  * @property {string} source_id
- * @property {string} txn_date ISO date YYYY-MM-DD
  * @property {string} customer
- * @property {number} total
- * @property {number} unapplied Portion not applied to invoices
- * @property {string[]} applied_to Invoice source_ids
+ * @property {string | null} project_id
+ * @property {string} date ISO date YYYY-MM-DD
+ * @property {number} amount
+ * @property {string[]} linked_invoice_ids Invoice source_ids
+ */
+
+/**
+ * @typedef {object} Project
+ * @property {ProjectSource} source_system
+ * @property {string} source_id
+ * @property {string} customer
+ * @property {string} project_name
+ * @property {boolean} active
  */
 
 /**
@@ -57,7 +67,47 @@
  */
 
 /**
- * Mapped from the read-only client_map tab before retainer math.
+ * One expected cash-in cell from the read-only Cash Flow Forecast tab.
+ * @typedef {object} ForecastCell
+ * @property {string} client
+ * @property {string} project
+ * @property {string} contract_type
+ * @property {string} month YYYY-MM
+ * @property {number | null} expected_amount
+ * @property {string} [background_color]
+ */
+
+/**
+ * One project from the read-only forecast Retainers tab. `rate` is its only hourly rate.
+ * @typedef {object} RetainerRow
+ * @property {string} client
+ * @property {string} project
+ * @property {string} status
+ * @property {number} rate
+ * @property {string | null} notes
+ * @property {number | null} total_contract_value
+ * @property {number | null} total_paid
+ * @property {number | null} earned_to_date
+ * @property {number | null} unearned_paid
+ */
+
+/**
+ * Hub alerts-tab row. Delivery is a later step.
+ * @typedef {object} Alert
+ * @property {string} created_at ISO-8601 timestamp
+ * @property {string} recipe
+ * @property {string} severity
+ * @property {string} alert_type
+ * @property {string | null} customer
+ * @property {string | null} project
+ * @property {string | null} period YYYY-MM
+ * @property {string} message
+ * @property {string | null} lead
+ * @property {string} status
+ */
+
+/**
+ * Earlier hour-bank input still accepted by evaluateRetainers.
  * @typedef {object} ProjectTerms
  * @property {string} customer
  * @property {string} project
@@ -101,6 +151,7 @@ export const invoiceFields = [
   'doc_number',
   'customer',
   'project',
+  'project_id',
   'txn_date',
   'due_date',
   'total',
@@ -112,11 +163,19 @@ export const invoiceFields = [
 export const paymentFields = [
   'source_system',
   'source_id',
-  'txn_date',
   'customer',
-  'total',
-  'unapplied',
-  'applied_to',
+  'project_id',
+  'date',
+  'amount',
+  'linked_invoice_ids',
+];
+
+export const projectFields = [
+  'source_system',
+  'source_id',
+  'customer',
+  'project_name',
+  'active',
 ];
 
 export const timeEntryFields = [
@@ -131,6 +190,39 @@ export const timeEntryFields = [
 ];
 
 export const cashSnapshotFields = ['as_of', 'ending_cash', 'payroll_out', 'other_out'];
+
+export const forecastCellFields = [
+  'client',
+  'project',
+  'contract_type',
+  'month',
+  'expected_amount',
+];
+
+export const retainerRowFields = [
+  'client',
+  'project',
+  'status',
+  'rate',
+  'notes',
+  'total_contract_value',
+  'total_paid',
+  'earned_to_date',
+  'unearned_paid',
+];
+
+export const alertFields = [
+  'created_at',
+  'recipe',
+  'severity',
+  'alert_type',
+  'customer',
+  'project',
+  'period',
+  'message',
+  'lead',
+  'status',
+];
 
 export const projectTermsFields = [
   'customer',

@@ -9,7 +9,7 @@ coverage/
 !.env.example
 credentials.json
 
-# Anonymized exports of the real sheets. Read locally, never commit.
+# Anonymized CSV/XLSX exports of the real sheets. Read locally, never commit.
 /samples/*
 !/samples/.gitkeep
 

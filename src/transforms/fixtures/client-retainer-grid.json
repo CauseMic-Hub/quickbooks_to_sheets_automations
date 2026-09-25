@@ -1,0 +1,18 @@
+[
+  ["Harbor Clinic — Annual Plan"],
+  [],
+  ["Contract Notes"],
+  ["Rate $150/hr. Max hours 40 per month."],
+  [],
+  ["Retainer"],
+  ["Date", "Invoice", "Description", "Unit", "Rate", "Current Retainer", "Notes"],
+  ["2026-09-01", "1042", "September invoice", "1", "$150.00", "$6,000.00", ""],
+  ["2026-09-15", "JE", "Rollover from Website", "1", "", "$1,200.00", "manual"],
+  [],
+  ["Hours Worked"],
+  ["Date", "Invoice", "Description", "Unit", "Rate", "Current Retainer", "Notes"],
+  ["2026-10-10", "1042", "September 2026", "12", "$150.00", "$4,200.00", ""],
+  ["2026-11-10", "NONE", "October 2026", "8", "$150.00", "$3,000.00", ""],
+  [],
+  ["Current Retainer Remaining", "$3,000.00"]
+]

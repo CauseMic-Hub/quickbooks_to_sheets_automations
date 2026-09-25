@@ -1,0 +1,54 @@
+{
+  "balanceSheet": {
+    "Header": {
+      "ReportName": "BalanceSheet",
+      "StartPeriod": "2026-08-01",
+      "EndPeriod": "2026-08-31"
+    },
+    "Rows": {
+      "Row": [
+        {
+          "group": "BankAccounts",
+          "Header": { "ColData": [{ "value": "Bank Accounts" }] },
+          "Rows": {
+            "Row": [
+              { "type": "Data", "ColData": [{ "value": "Checking" }, { "value": "12,000.50" }] },
+              { "type": "Data", "ColData": [{ "value": "Savings" }, { "value": "3,000.00" }] }
+            ]
+          },
+          "Summary": { "ColData": [{ "value": "Total Bank Accounts" }, { "value": "15,000.50" }] }
+        }
+      ]
+    }
+  },
+  "profitAndLoss": {
+    "Header": {
+      "ReportName": "ProfitAndLoss",
+      "StartPeriod": "2026-08-01",
+      "EndPeriod": "2026-08-31"
+    },
+    "Rows": {
+      "Row": [
+        {
+          "group": "Expenses",
+          "Header": { "ColData": [{ "value": "Expenses" }] },
+          "Rows": {
+            "Row": [
+              { "type": "Data", "ColData": [{ "value": "Payroll Expenses" }, { "value": "8000.00" }] },
+              {
+                "group": "PayrollSub",
+                "Rows": {
+                  "Row": [
+                    { "type": "Data", "ColData": [{ "value": "Officer Wages" }, { "value": "2000.00" }] }
+                  ]
+                }
+              },
+              { "type": "Data", "ColData": [{ "value": "Rent" }, { "value": "1500.00" }] }
+            ]
+          },
+          "Summary": { "ColData": [{ "value": "Total Expenses" }, { "value": "11500.00" }] }
+        }
+      ]
+    }
+  }
+}

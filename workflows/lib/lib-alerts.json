@@ -1,0 +1,166 @@
+{
+  "name": "lib-alerts",
+  "nodes": [
+    {
+      "id": "c0a10005-0001-4000-8000-000000000001",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "spreadsheetId",
+              "type": "string"
+            },
+            {
+              "name": "rows",
+              "type": "array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c0a10005-0001-4000-8000-000000000002",
+      "name": "Read alerts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('When called').first().json.spreadsheetId || '{{env:HUB_SPREADSHEET_ID}}' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "alerts"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{cred:sheets}}",
+          "name": "Google Sheets hub"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c0a10005-0001-4000-8000-000000000003",
+      "name": "Keep human status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [];"
+      },
+      "notes": "@source src/transforms/alerts-tab.js",
+      "notesInFlow": true
+    },
+    {
+      "id": "c0a10005-0001-4000-8000-000000000004",
+      "name": "Upsert alerts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('When called').first().json.spreadsheetId || '{{env:HUB_SPREADSHEET_ID}}' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "alerts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "alert_key"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{cred:sheets}}",
+          "name": "Google Sheets hub"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Read alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read alerts": {
+      "main": [
+        [
+          {
+            "node": "Keep human status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep human status": {
+      "main": [
+        [
+          {
+            "node": "Upsert alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "any"
+  },
+  "tags": [
+    "repo-managed"
+  ]
+}

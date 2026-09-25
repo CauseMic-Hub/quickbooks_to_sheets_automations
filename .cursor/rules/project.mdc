@@ -5,13 +5,13 @@ alwaysApply: true
 
 # CauseMic QuickBooks → Sheets
 
-n8n Cloud automations for CauseMic. This repo is the source of truth for workflow JSON, recipe config, and transforms. Full business context is in `AGENTS.md`.
+n8n Cloud automations for CauseMic. This repo is the source of truth for workflow JSON, recipe config, and transforms. Full business context is in `AGENTS.md`. Sheet layouts are in `docs/source-sheets.md`. Parse those sheets by header label, never by fixed row number.
 
 ## Pipeline
 
-`lib-<source>-fetch` → canonical records (`src/schemas`) → pure transforms (`src/transforms`) → `lib-sheets-write` → `lib-run-log` / `lib-notify`.
+`lib-<source>-fetch` → canonical records (`src/schemas`) → pure transforms (`src/transforms`) → `lib-sheets-write` → `lib-run-log` / `lib-alerts`.
 
-Source-specific code stays in the fetch adapter. Adapters emit canonical records only. Invoicing and time tracking may move to Operating (REST) in January: add `lib-operating-fetch`, and leave the transforms in place.
+Source-specific code stays in the fetch adapter. Adapters emit canonical records only. Invoicing and time tracking may move to Operating or Bonsai in January: add `lib-operating-fetch` or `lib-bonsai-fetch`, and leave the transforms in place.
 
 ## Names
 
@@ -21,23 +21,25 @@ Source-specific code stays in the fetch adapter. Adapters emit canonical records
 
 ## Writes
 
-The only write target is the hub spreadsheet (`HUB_SPREADSHEET_ID`). Machine-owned tabs: `raw_*`, `*_exceptions`, `*_status`, `_sync_log`.
+The only write target is the hub spreadsheet (`HUB_SPREADSHEET_ID`). Machine-owned tabs: `raw_*`, `qb_projects`, `*_exceptions`, `*_status`, `alerts`, `_sync_log`.
 
-`client_map` is human-maintained and read-only. Leave the hand-maintained cash-flow forecast untouched. It is a separate workbook, not a hub tab.
+`client_map` is human-maintained and read-only. The cash flow forecast, its Retainers tab, and the per-client retainer workbooks are read-only. A forecast row is one client plus one project. Invoice numbers are not a row key.
 
 ```text
-Bad:  Forecast!A1, client_map, any second workbook
-Good: raw_invoices, cash_flow_exceptions, retainer_status, _sync_log
+Bad:  Forecast!A1, Retainers!A1, client_map, any second workbook
+Good: raw_invoices, qb_projects, cash_flow_exceptions, alerts, _sync_log
 ```
+
+Alert rows land on the hub `alerts` tab. Slack delivery is a later, swappable step.
 
 ## Secrets and samples
 
-No credentials in git. Workflow JSON uses `{{cred:qbo}}` (also `qbt`, `sheets`, `notify`), resolved from gitignored `config/credentials.json` (n8n credential names, not tokens).
+No credentials in git. Workflow JSON uses placeholders such as `{{cred:qbo}}`, resolved from gitignored `config/credentials.json` (n8n credential names, not tokens).
 
-`/samples` is anonymized CSV exports of the real sheets. Read them. Never commit them.
+`/samples` contains anonymized CSV/XLSX exports of the real sheets. Read them. Never commit them.
 
 ## n8n
 
-Use n8n-mcp to look up node schemas and validate workflows. Never guess node parameters.
+Always use n8n-mcp to look up node schemas and validate workflows. Never guess node parameters.
 
 Business rules live in `src/transforms` and are covered by `node --test`. Load that logic into a Code node; do not reimplement it there.
