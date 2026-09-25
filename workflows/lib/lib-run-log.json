@@ -76,12 +76,46 @@
     },
     {
       "id": "c0a10004-0001-4000-8000-000000000004",
+      "name": "Has spreadsheet id",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "spreadsheet-id",
+              "leftValue": "={{ $json.spreadsheetId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c0a10004-0001-4000-8000-000000000005",
       "name": "Append sync log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        640,
-        80
+        840,
+        -40
       ],
       "parameters": {
         "authentication": "oAuth2",
@@ -90,7 +124,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "={{ $json.spreadsheetId || '{{env:HUB_SPREADSHEET_ID}}' }}"
+          "value": "={{ $json.spreadsheetId }}"
         },
         "sheetName": {
           "__rl": true,
@@ -177,7 +211,112 @@
           "name": "Google Sheets hub"
         }
       },
-      "notes": "Append-only. The Error Trigger path is for when this workflow is selected as another workflow's error workflow."
+      "notes": "Append-only row for a caller that passed spreadsheetId."
+    },
+    {
+      "id": "c0a10004-0001-4000-8000-000000000006",
+      "name": "Append error log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        840,
+        220
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{env:HUB_SPREADSHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "_sync_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recipe": "={{ $json.recipe }}",
+            "started_at": "={{ $json.started_at }}",
+            "finished_at": "={{ $json.finished_at }}",
+            "row_count": "={{ $json.row_count }}",
+            "status": "={{ $json.status }}",
+            "error": "={{ $json.error }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "recipe",
+              "displayName": "recipe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "finished_at",
+              "displayName": "finished_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_count",
+              "displayName": "row_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{cred:sheets}}",
+          "name": "Google Sheets hub"
+        }
+      },
+      "notes": "Error Trigger path. Use this workflow as another workflow's error workflow. The hub id comes from HUB_SPREADSHEET_ID."
     }
   ],
   "connections": {
@@ -207,7 +346,25 @@
       "main": [
         [
           {
+            "node": "Has spreadsheet id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has spreadsheet id": {
+      "main": [
+        [
+          {
             "node": "Append sync log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append error log",
             "type": "main",
             "index": 0
           }

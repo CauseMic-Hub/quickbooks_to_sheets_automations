@@ -42,7 +42,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "={{ $('When called').first().json.spreadsheetId || '{{env:HUB_SPREADSHEET_ID}}' }}"
+          "value": "={{ $('When called').first().json.spreadsheetId }}"
         },
         "sheetName": {
           "__rl": true,
@@ -92,7 +92,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "={{ $('When called').first().json.spreadsheetId || '{{env:HUB_SPREADSHEET_ID}}' }}"
+          "value": "={{ $('When called').first().json.spreadsheetId }}"
         },
         "sheetName": {
           "__rl": true,
