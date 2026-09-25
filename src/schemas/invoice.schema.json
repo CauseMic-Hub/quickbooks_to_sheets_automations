@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "invoice",
+  "title": "Invoice",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_system",
+    "source_id",
+    "doc_number",
+    "customer",
+    "project",
+    "txn_date",
+    "due_date",
+    "total",
+    "balance",
+    "status",
+    "paid_date"
+  ],
+  "properties": {
+    "source_system": {
+      "type": "string",
+      "enum": ["qbo", "operating"],
+      "description": "System that issued the invoice."
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable id in the source system."
+    },
+    "doc_number": {
+      "type": "string",
+      "minLength": 1
+    },
+    "customer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ]
+    },
+    "txn_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "due_date": {
+      "anyOf": [
+        { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        { "type": "null" }
+      ]
+    },
+    "total": {
+      "type": "number"
+    },
+    "balance": {
+      "type": "number",
+      "description": "Amount still open. Zero means paid."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["paid", "overdue", "open"],
+      "description": "Set with deriveInvoiceStatus. Paid when balance <= 0; overdue when the due date is before as-of; otherwise open."
+    },
+    "paid_date": {
+      "anyOf": [
+        { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        { "type": "null" }
+      ]
+    }
+  }
+}

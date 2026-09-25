@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "time_entry",
+  "title": "Time entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_system",
+    "source_id",
+    "date",
+    "user",
+    "customer",
+    "project",
+    "hours",
+    "billable"
+  ],
+  "properties": {
+    "source_system": {
+      "type": "string",
+      "enum": ["qbt", "operating"]
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "user": {
+      "type": "string",
+      "minLength": 1
+    },
+    "customer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ]
+    },
+    "hours": {
+      "type": "number"
+    },
+    "billable": {
+      "type": "boolean",
+      "description": "Retainer usage counts billable hours only."
+    }
+  }
+}

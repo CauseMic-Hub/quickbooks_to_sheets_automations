@@ -1,0 +1,28 @@
+{
+  "id": "recipe-retainers",
+  "description": "Monthly QuickBooks Time billable hours for the prior month. Computes retainer usage and remaining hours per project. Flags projects below replenish_threshold or with a negative balance, and skips alerts when hold is set.",
+  "schedule": {
+    "cron": "0 7 1 * *",
+    "timezone": "America/Los_Angeles"
+  },
+  "lookback": {
+    "unit": "months",
+    "count": 1
+  },
+  "sources": ["qbt"],
+  "hub": {
+    "spreadsheet_id_env": "HUB_SPREADSHEET_ID",
+    "reads": ["client_map"],
+    "tabs": {
+      "time_entries": "raw_time_entries",
+      "usage": "raw_retainer_usage",
+      "exceptions": "retainer_exceptions",
+      "status": "retainer_status"
+    }
+  },
+  "write": {
+    "mode": "upsert",
+    "key_column": "row_key"
+  },
+  "alerts": ["below_threshold", "negative_balance"]
+}

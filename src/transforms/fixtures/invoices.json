@@ -1,0 +1,54 @@
+[
+  {
+    "source_system": "qbo",
+    "source_id": "1001",
+    "doc_number": "1042",
+    "customer": "Harbor Food Bank",
+    "project": "Website",
+    "txn_date": "2026-08-01",
+    "due_date": "2026-08-15",
+    "total": 4000,
+    "balance": 4000,
+    "status": "open",
+    "paid_date": null
+  },
+  {
+    "source_system": "qbo",
+    "source_id": "1002",
+    "doc_number": "1043",
+    "customer": "Cedar Clinic",
+    "project": "Data",
+    "txn_date": "2026-08-20",
+    "due_date": "2026-09-01",
+    "total": 500,
+    "balance": 500,
+    "status": "open",
+    "paid_date": null
+  },
+  {
+    "source_system": "qbo",
+    "source_id": "1003",
+    "doc_number": "1044",
+    "customer": "Harbor Food Bank",
+    "project": "Website",
+    "txn_date": "2026-07-01",
+    "due_date": "2026-08-01",
+    "total": 2000,
+    "balance": 0,
+    "status": "paid",
+    "paid_date": "2026-08-20"
+  },
+  {
+    "source_system": "qbo",
+    "source_id": "1004",
+    "doc_number": "1045",
+    "customer": "Cedar Clinic",
+    "project": "Data",
+    "txn_date": "2026-06-01",
+    "due_date": "2026-07-01",
+    "total": 800,
+    "balance": 50,
+    "status": "paid",
+    "paid_date": "2026-07-20"
+  }
+]

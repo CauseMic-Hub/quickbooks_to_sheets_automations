@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payment",
+  "title": "Payment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_system",
+    "source_id",
+    "txn_date",
+    "customer",
+    "total",
+    "unapplied",
+    "applied_to"
+  ],
+  "properties": {
+    "source_system": {
+      "type": "string",
+      "enum": ["qbo", "operating"]
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "txn_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "customer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "total": {
+      "type": "number",
+      "description": "Payment amount."
+    },
+    "unapplied": {
+      "type": "number",
+      "description": "Portion not applied to invoices."
+    },
+    "applied_to": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Invoice source_ids this payment applies to."
+    }
+  }
+}

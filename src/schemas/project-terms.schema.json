@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project_terms",
+  "title": "Project terms",
+  "description": "Read model mapped from the hub client_map tab. Transforms take this shape; they do not read sheet headers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["customer", "project", "allotment_hours", "replenish_threshold", "hold"],
+  "properties": {
+    "customer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1
+    },
+    "allotment_hours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Retainer hour bank for the project. v1 is hours, not dollars."
+    },
+    "replenish_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Flag when remaining hours are below this value."
+    },
+    "hold": {
+      "type": "boolean",
+      "description": "When true, compute the balance and skip exceptions and alerts."
+    }
+  }
+}

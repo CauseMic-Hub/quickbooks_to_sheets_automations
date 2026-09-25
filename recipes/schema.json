@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recipe",
+  "title": "Recipe config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "description", "schedule", "lookback", "sources", "hub", "write", "alerts"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^recipe-[a-z0-9-]+$",
+      "description": "Matches workflows/recipes/recipe-<name>.json and this file's name <name>.json."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cron", "timezone"],
+      "properties": {
+        "cron": { "type": "string", "minLength": 1 },
+        "timezone": { "type": "string", "minLength": 1 }
+      }
+    },
+    "lookback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "count"],
+      "properties": {
+        "unit": { "enum": ["days", "months"] },
+        "count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["qbo", "qbt", "operating"] }
+    },
+    "hub": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tabs"],
+      "properties": {
+        "spreadsheet_id_env": { "const": "HUB_SPREADSHEET_ID" },
+        "reads": {
+          "type": "array",
+          "description": "Human-maintained hub tabs. client_map is the only read.",
+          "items": { "const": "client_map" }
+        },
+        "tabs": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "allOf": [
+              {
+                "type": "string",
+                "pattern": "^(raw_[a-z0-9_]+|[a-z0-9_]+_exceptions|[a-z0-9_]+_status|_sync_log)$"
+              },
+              { "not": { "pattern": "forecast" } }
+            ]
+          },
+          "description": "Machine-owned hub tabs. Keys are slot names; values are tab names."
+        }
+      }
+    },
+    "write": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "key_column"],
+      "description": "Applied to raw_* and *_exceptions. *_status and _sync_log are append-only through lib-run-log.",
+      "properties": {
+        "mode": { "enum": ["replace", "append", "upsert"] },
+        "key_column": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Column present on every row written to this recipe's raw and exception tabs."
+        }
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "items": { "enum": ["overdue_invoice", "below_threshold", "negative_balance"] }
+    }
+  }
+}

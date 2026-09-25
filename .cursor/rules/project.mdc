@@ -1,0 +1,43 @@
+---
+description: CauseMic n8n conventions for QuickBooks to Google Sheets
+alwaysApply: true
+---
+
+# CauseMic QuickBooks → Sheets
+
+n8n Cloud automations for CauseMic. This repo is the source of truth for workflow JSON, recipe config, and transforms. Full business context is in `AGENTS.md`.
+
+## Pipeline
+
+`lib-<source>-fetch` → canonical records (`src/schemas`) → pure transforms (`src/transforms`) → `lib-sheets-write` → `lib-run-log` / `lib-notify`.
+
+Source-specific code stays in the fetch adapter. Adapters emit canonical records only. Invoicing and time tracking may move to Operating (REST) in January: add `lib-operating-fetch`, and leave the transforms in place.
+
+## Names
+
+- `lib-*` in `workflows/lib` — reusable steps
+- `recipe-*` in `workflows/recipes` — one scheduled job; config is `/recipes/<name>.json`
+- `health-*` in `workflows/health` — checks
+
+## Writes
+
+The only write target is the hub spreadsheet (`HUB_SPREADSHEET_ID`). Machine-owned tabs: `raw_*`, `*_exceptions`, `*_status`, `_sync_log`.
+
+`client_map` is human-maintained and read-only. Leave the hand-maintained cash-flow forecast untouched. It is a separate workbook, not a hub tab.
+
+```text
+Bad:  Forecast!A1, client_map, any second workbook
+Good: raw_invoices, cash_flow_exceptions, retainer_status, _sync_log
+```
+
+## Secrets and samples
+
+No credentials in git. Workflow JSON uses `{{cred:qbo}}` (also `qbt`, `sheets`, `notify`), resolved from gitignored `config/credentials.json` (n8n credential names, not tokens).
+
+`/samples` is anonymized CSV exports of the real sheets. Read them. Never commit them.
+
+## n8n
+
+Use n8n-mcp to look up node schemas and validate workflows. Never guess node parameters.
+
+Business rules live in `src/transforms` and are covered by `node --test`. Load that logic into a Code node; do not reimplement it there.

@@ -1,0 +1,105 @@
+{
+  "period": "2026-08",
+  "terms": [
+    {
+      "customer": "Harbor Food Bank",
+      "project": "Website",
+      "allotment_hours": 20,
+      "replenish_threshold": 5,
+      "hold": false
+    },
+    {
+      "customer": "Harbor Food Bank",
+      "project": "Advisory",
+      "allotment_hours": 10,
+      "replenish_threshold": 4,
+      "hold": true
+    },
+    {
+      "customer": "Cedar Clinic",
+      "project": "Data",
+      "allotment_hours": 8,
+      "replenish_threshold": 3,
+      "hold": false
+    },
+    {
+      "customer": "Cedar Clinic",
+      "project": "Quiet",
+      "allotment_hours": 12,
+      "replenish_threshold": 2,
+      "hold": false
+    }
+  ],
+  "entries": [
+    {
+      "source_system": "qbt",
+      "source_id": "t1",
+      "date": "2026-08-04",
+      "user": "A. Rivera",
+      "customer": "Harbor Food Bank",
+      "project": "Website",
+      "hours": 12,
+      "billable": true
+    },
+    {
+      "source_system": "qbt",
+      "source_id": "t2",
+      "date": "2026-08-18",
+      "user": "A. Rivera",
+      "customer": "Harbor Food Bank",
+      "project": "Website",
+      "hours": 4.5,
+      "billable": true
+    },
+    {
+      "source_system": "qbt",
+      "source_id": "t3",
+      "date": "2026-08-18",
+      "user": "A. Rivera",
+      "customer": "Harbor Food Bank",
+      "project": "Website",
+      "hours": 8,
+      "billable": false
+    },
+    {
+      "source_system": "qbt",
+      "source_id": "t4",
+      "date": "2026-08-11",
+      "user": "J. Okonkwo",
+      "customer": "Harbor Food Bank",
+      "project": "Advisory",
+      "hours": 12,
+      "billable": true
+    },
+    {
+      "source_system": "qbt",
+      "source_id": "t5",
+      "date": "2026-08-22",
+      "user": "J. Okonkwo",
+      "customer": "Cedar Clinic",
+      "project": "Data",
+      "hours": 9,
+      "billable": true
+    },
+    {
+      "source_system": "qbt",
+      "source_id": "t6",
+      "date": "2026-08-25",
+      "user": "A. Rivera",
+      "customer": "Pine School",
+      "project": "Audit",
+      "hours": 3,
+      "billable": true
+    },
+    {
+      "source_system": "qbt",
+      "source_id": "t7",
+      "date": "2026-08-25",
+      "user": "A. Rivera",
+      "customer": "Pine School",
+      "project": "Volunteer",
+      "hours": 5,
+      "billable": false
+    }
+  ]
+}
