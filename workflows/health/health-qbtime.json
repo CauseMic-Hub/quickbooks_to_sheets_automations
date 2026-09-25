@@ -1,0 +1,59 @@
+{
+  "name": "health-qbtime",
+  "nodes": [
+    {
+      "id": "a1b2c3d4-0003-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a1b2c3d4-0003-4000-8000-000000000002",
+      "name": "Current user",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://rest.tsheets.com/api/v1/current_user",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{cred:qbtime}}",
+          "name": "QuickBooks Time"
+        }
+      },
+      "notes": "QuickBooks Time (TSheets) current user. Separate from QuickBooks Online. Push rewrites the credential type to the live {{cred:qbtime}} credential."
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Current user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    "repo-managed"
+  ]
+}

@@ -9,6 +9,10 @@
   },
   "scripts": {
     "test": "node --test",
-    "validate": "node scripts/validate-recipes.js"
+    "validate": "node scripts/validate-recipes.js",
+    "n8n:list": "node scripts/n8n-cli.js list",
+    "n8n:pull": "node scripts/n8n-cli.js pull",
+    "n8n:push": "node scripts/n8n-cli.js push",
+    "n8n:validate": "node scripts/n8n-cli.js validate"
   }
 }
