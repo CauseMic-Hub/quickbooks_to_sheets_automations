@@ -1,11 +1,16 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { describe, it } from 'node:test';
-import { rowsMatchingAlerts } from './alerts.js';
-import { evaluateRetainers, retainerExceptions, withTimeEntryRowKeys } from './retainers.js';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { describe, it } = require('node:test');
+const { rowsMatchingAlerts } = require('../src/apps-script/shared/alerts.js');
+const {
+  evaluateRetainers,
+  retainerExceptions,
+  withTimeEntryRowKeys,
+} = require('../src/apps-script/shared/retainers.js');
 
 const fixture = JSON.parse(
-  await readFile(new URL('./fixtures/retainer-inputs.json', import.meta.url), 'utf8'),
+  readFileSync(path.join(__dirname, 'fixtures', 'retainer-inputs.json'), 'utf8'),
 );
 
 function evaluate(overrides = {}) {

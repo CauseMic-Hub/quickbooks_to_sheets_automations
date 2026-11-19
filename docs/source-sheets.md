@@ -2,13 +2,15 @@
 
 Parse every sheet by **label**, never by a fixed row number. Titles, the "Last Updated:" line, legend blocks, and notes shift the header down over time, and the row count grows. Find the header, then read columns by their header text.
 
-`/samples` holds anonymized CSV/XLSX exports of these sheets. Read them locally. Do not commit them.
+`fixtures/live/` holds private snapshots of the legacy and v2 forecast workbooks (`legacy.json`, `v2.json`). Do not commit them. Export them from **QBO Sync → Developer → Export sample snapshots**. `scripts/pull-samples.js` is an optional alternative.
 
-The forecast workbook (`FORECAST_SPREADSHEET_ID`) and every per-client retainer workbook are **read-only**. The only write target is the hub.
+The live forecast workbook (`FORECAST_SPREADSHEET_ID`) is the v2 layout. The legacy workbook is read only by the migration. Both stay **read-only**. The only write target is the hub.
 
 Ignore scratch tabs such as `Sheet7`.
 
-## Cash Flow Forecast
+## Cash Flow Forecast (legacy)
+
+The pre-migration workbook. `parseLegacyCashFlow` reads this layout.
 
 Workbook: the forecast spreadsheet. Tab: `Cash Flow Forecast`.
 
@@ -41,9 +43,9 @@ When a `QB Project ID` column is present, prefer it for matching. Otherwise fuzz
 
 Canonical record: `forecast_cell` in `src/schemas`.
 
-## Retainers
+## Retainers (legacy)
 
-Same forecast workbook. Tab: `Retainers`. This tab is the source of truth for rate, contract value, total paid, and earned to date. Each project has exactly one hourly rate, in the Rate column.
+Same legacy workbook. Tab: `Retainers`. `parseLegacyRetainers` reads this layout. This tab is the source of truth for rate, contract value, total paid, and earned to date. Each project has exactly one hourly rate, in the Rate column.
 
 Header row found by `Client` in column A:
 
@@ -66,6 +68,35 @@ Years again sit in merged cells above the month labels. Forward-fill them the sa
 
 Canonical record: `retainer_row` in `src/schemas`. The monthly earned amounts are a separate series keyed like `forecast_cell.month`; they are not extra fields on `retainer_row`.
 
+## Cash Flow Forecast and Retainers (v2)
+
+The target workbook. `CONFIG.forecastLayout` is `v2`. `parseV2CashFlow` and `parseV2Retainers` read this layout and emit the same canonical records as the legacy parsers.
+
+The header is row 1. Find it by `Client` in column A. There is no title block, no legend, and no merged year row.
+
+Identity columns, by header label:
+
+| Column | Cash Flow Forecast | Retainers |
+| --- | --- | --- |
+| A | Client | Client |
+| B | Project | Project |
+| C | QB Project ID | QB Project ID |
+
+Retainers also has `Replenish Threshold`, `Replenish Amount`, and `Project Lead`. A pre-2026 earned bucket, when present, is `Earned Before 2026 ($)`. It is not a month column.
+
+Every other header that is a real date is a month. The value is the first of that month, as a Sheets date serial in `values` (or `YYYY-MM-DD` text). Pair it to `YYYY-MM` with `dateMonthKey`. Do not forward-fill a year.
+
+`QB Project ID` is read onto the canonical record with `parseQbProjectIdCell`. A blank cell is null. These forms become the id:
+
+- A finite number, stored as its integer. `42.9` becomes `42`.
+- Text that trims to digits only. Those digits are kept, including a leading zero.
+- Text that ends in `(digits)`, including the hub picklist label `Customer — Project (id)`. A project name may itself contain parentheses. The id is the last parentheses.
+- Anything else is null. Non-blank text that does not parse is counted on `_sync_log` as `unparsed_project_id` and the row is matched by name, the same as a blank id.
+
+The suggestion run does not check the confirmed box even when this id is present.
+
+Other legacy labels (`Contract Status`, `Contract Type`, `Rate`, `Total Paid`, and the rest) are read by header text when the column exists, and left null when it does not.
+
 ## Per-client retainer workbooks
 
 Read-only. One spreadsheet per client. One tab per project.
@@ -86,9 +117,10 @@ Rollovers between projects are `JE` rows. They are entered by hand. Never automa
 
 ## Currency and months
 
-Use `src/transforms/sheet-parse.js`:
+Use `src/apps-script/shared/sheet-parse.js`:
 
 - `findHeaderRow` — first row whose chosen column equals a label (trimmed). Pass `startRow` to reach the next table on the same tab.
 - `forwardFill` — copy merged year cells across the blank columns to their right.
 - `monthKey` / `monthColumns` — trim month names and emit `YYYY-MM`. Non-month headers, including `Before 9/1/2024`, are left out.
-- `parseCurrency` — `$1,234.50` and `-$216.00` become numbers. `-` and blank become null.
+- `dateMonthKey` — a v2 first-of-month date serial, or `YYYY-MM-DD`, becomes `YYYY-MM`. A month name returns null.
+- `parseCurrency` — `$1,234.50` and `-$216.00` become numbers. `-`, blank, and `N/A` become null. Other text, including `#REF!`, throws.

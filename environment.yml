@@ -1,0 +1,9 @@
+# Recreate with: conda env create -f environment.yml
+# Then, inside the env: npm install -g @google/clasp
+# Node runs tests and clasp. Python in this env is for local scripts only.
+name: qb-sheets
+channels:
+  - conda-forge
+dependencies:
+  - nodejs>=22
+  - python>=3.11

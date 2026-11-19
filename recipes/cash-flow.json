@@ -25,5 +25,5 @@
     "mode": "replace",
     "key_column": "source_id"
   },
-  "alerts": ["overdue_invoice"]
+  "alerts": ["overdue_invoice", "project_not_in_forecast"]
 }

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project_id_suggestion",
+  "title": "Project ID suggestion",
+  "description": "One forecast client and project, with a QuickBooks project id a person can confirm. The automation never sets confirmed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "client",
+    "project",
+    "source_tabs",
+    "suggested_project_id",
+    "suggested_customer",
+    "suggested_project_name",
+    "score",
+    "confidence",
+    "reason",
+    "confirmed",
+    "confirmed_project_id",
+    "row_key"
+  ],
+  "properties": {
+    "client": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Forecast Client cell, trimmed."
+    },
+    "project": {
+      "type": "string",
+      "description": "Forecast Project cell, trimmed. Blank when the forecast project cell is empty."
+    },
+    "source_tabs": {
+      "type": "string",
+      "enum": ["cash_flow", "retainers", "both"]
+    },
+    "suggested_project_id": {
+      "type": "string",
+      "description": "Top QuickBooks project id. Blank when the score is under the configured threshold."
+    },
+    "suggested_customer": {
+      "type": "string"
+    },
+    "suggested_project_name": {
+      "type": "string"
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Lower of the client-to-customer score and the project score for the top candidate."
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "low", ""]
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why this candidate was chosen. The text is exactly \"no match\" when nothing clears the threshold."
+    },
+    "confirmed": {
+      "type": "boolean",
+      "description": "Checkbox on the hub. Always false when the automation writes the row."
+    },
+    "confirmed_project_id": {
+      "type": "string",
+      "description": "Optional id a person types when the suggestion is wrong. Blank on write."
+    },
+    "row_key": {
+      "type": "string",
+      "description": "normalize(client) + \"|\" + normalize(project)."
+    }
+  }
+}

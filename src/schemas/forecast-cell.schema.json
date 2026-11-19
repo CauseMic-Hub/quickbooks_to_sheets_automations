@@ -15,14 +15,36 @@
       "type": "string",
       "minLength": 1
     },
+    "qb_project_id": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "QB Project ID from the v2 forecast. Null on the legacy layout and when the v2 cell is blank."
+    },
+    "contract_status": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "Contract Status column, when that column exists."
+    },
     "contract_type": {
       "type": "string",
       "description": "Retainer, Subscription, Value Based, or another label from the Contract Type column."
     },
+    "total_contract_value": {
+      "anyOf": [{ "type": "number" }, { "type": "null" }]
+    },
+    "payment_terms": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }]
+    },
+    "notes": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }]
+    },
+    "source_row": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based row on the forecast tab."
+    },
     "month": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}$",
-      "description": "YYYY-MM built from the month header and the forward-filled year above it."
+      "description": "YYYY-MM. Legacy builds it from the month name and the forward-filled year. v2 builds it from a first-of-month date header."
     },
     "expected_amount": {
       "anyOf": [{ "type": "number" }, { "type": "null" }],

@@ -75,11 +75,6 @@ function mapTimePages(pages) {
     .map((entry) => mapTimeEntry(entry, jobcodes, users));
 }
 
-function n8nRun() {
-  const pages = $input.all().map((item) => item.json);
-  return mapTimePages(pages).map((json) => ({ json }));
-}
-
-if (typeof $input !== 'undefined') {
-  return n8nRun();
+if (typeof module !== 'undefined') {
+  module.exports = { mapTimePages };
 }

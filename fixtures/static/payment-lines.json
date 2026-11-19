@@ -1,0 +1,143 @@
+{
+  "customers": [
+    {
+      "Id": "10",
+      "DisplayName": "Linden Library",
+      "Active": true,
+      "Job": false,
+      "IsProject": false
+    },
+    {
+      "Id": "11",
+      "DisplayName": "Reading Room",
+      "Active": true,
+      "Job": true,
+      "IsProject": true,
+      "ParentRef": { "value": "10", "name": "Linden Library" },
+      "FullyQualifiedName": "Linden Library:Reading Room"
+    },
+    {
+      "Id": "12",
+      "DisplayName": "Archive",
+      "Active": true,
+      "Job": true,
+      "IsProject": true,
+      "ParentRef": { "value": "10", "name": "Linden Library" },
+      "FullyQualifiedName": "Linden Library:Archive"
+    }
+  ],
+  "invoices": [
+    {
+      "Id": "2001",
+      "DocNumber": "2001",
+      "TxnDate": "2023-01-02",
+      "DueDate": "2023-02-01",
+      "TotalAmt": 500,
+      "Balance": 0,
+      "CustomerRef": { "value": "11", "name": "Reading Room" }
+    },
+    {
+      "Id": "2002",
+      "DocNumber": "2002",
+      "TxnDate": "2023-01-02",
+      "DueDate": "2023-02-01",
+      "TotalAmt": 300,
+      "Balance": 0,
+      "CustomerRef": { "value": "12", "name": "Archive" }
+    },
+    {
+      "Id": "2003",
+      "DocNumber": "2003",
+      "TxnDate": "2023-01-15",
+      "DueDate": "2023-03-01",
+      "TotalAmt": 400,
+      "Balance": 250,
+      "CustomerRef": { "value": "11", "name": "Reading Room" }
+    },
+    {
+      "Id": "2004",
+      "DocNumber": "2004",
+      "TxnDate": "2023-04-01",
+      "DueDate": "2023-04-15",
+      "TotalAmt": 0,
+      "Balance": 0,
+      "CustomerRef": { "value": "11", "name": "Reading Room" }
+    },
+    {
+      "Id": "2005",
+      "DocNumber": "2005",
+      "TxnDate": "2023-05-01",
+      "DueDate": "2023-05-15",
+      "TotalAmt": 150,
+      "Balance": 0,
+      "CustomerRef": { "value": "10", "name": "Linden Library" }
+    }
+  ],
+  "payments": [
+    {
+      "Id": "800",
+      "TxnDate": "2023-01-20",
+      "TotalAmt": 280,
+      "CustomerRef": { "value": "10", "name": "Linden Library" },
+      "Line": [
+        { "Amount": 200, "LinkedTxn": [{ "TxnId": "2001", "TxnType": "Invoice" }] },
+        { "Amount": 80, "LinkedTxn": [{ "TxnId": "2002", "TxnType": "Invoice" }] }
+      ]
+    },
+    {
+      "Id": "801",
+      "TxnDate": "2023-02-10",
+      "TotalAmt": 100,
+      "CustomerRef": { "value": "10", "name": "Linden Library" },
+      "Line": [
+        { "Amount": 100, "LinkedTxn": [{ "TxnId": "2003", "TxnType": "Invoice" }] }
+      ]
+    },
+    {
+      "Id": "802",
+      "TxnDate": "2023-03-10",
+      "TotalAmt": 50,
+      "CustomerRef": { "value": "10", "name": "Linden Library" },
+      "Line": [
+        { "Amount": 50, "LinkedTxn": [{ "TxnId": "2003", "TxnType": "Invoice" }] }
+      ]
+    },
+    {
+      "Id": "803",
+      "TxnDate": "2023-04-05",
+      "TotalAmt": 75,
+      "CustomerRef": { "value": "11", "name": "Reading Room" },
+      "Line": [
+        { "Amount": 75, "LinkedTxn": [{ "TxnId": "2004", "TxnType": "Invoice" }] }
+      ]
+    },
+    {
+      "Id": "804",
+      "TxnDate": "2023-05-20",
+      "TotalAmt": 150,
+      "CustomerRef": { "value": "10", "name": "Linden Library" },
+      "Line": [
+        { "Amount": 150, "LinkedTxn": [{ "TxnId": "2005", "TxnType": "Invoice" }] }
+      ]
+    },
+    {
+      "Id": "805",
+      "TxnDate": "2023-06-01",
+      "TotalAmt": 40,
+      "CustomerRef": { "value": "10", "name": "Linden Library" },
+      "Line": [
+        { "Amount": 40, "LinkedTxn": [{ "TxnId": "900", "TxnType": "CreditMemo" }] }
+      ]
+    },
+    {
+      "Id": "806",
+      "TxnDate": "2023-06-02",
+      "TotalAmt": 10,
+      "CustomerRef": { "value": "10", "name": "Linden Library" },
+      "Line": [
+        { "Amount": 10, "LinkedTxn": [{ "TxnId": "901", "TxnType": "JournalEntry" }] },
+        { "Amount": 5, "LinkedTxn": [{ "TxnId": "902", "TxnType": "RefundReceipt" }] }
+      ]
+    }
+  ]
+}

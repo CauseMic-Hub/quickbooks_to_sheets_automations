@@ -27,7 +27,7 @@ function recipe(overrides = {}) {
       tabs: { invoices: 'raw_invoices' },
     },
     write: { mode: 'replace', key_column: 'source_id' },
-    alerts: ['overdue_invoice'],
+    alerts: ['overdue_invoice', 'project_not_in_forecast'],
     ...overrides,
   };
 }
@@ -53,6 +53,7 @@ describe('recipe configs', () => {
         hub: {
           tabs: {
             projects: 'qb_projects',
+            project_picklist: 'qb_project_picklist',
             alerts: 'alerts',
             invoices: 'raw_invoices',
           },

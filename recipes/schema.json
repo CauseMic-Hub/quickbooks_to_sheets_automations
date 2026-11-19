@@ -56,7 +56,7 @@
             "allOf": [
               {
                 "type": "string",
-                "pattern": "^(raw_[a-z0-9_]+|qb_projects|[a-z0-9_]+_exceptions|[a-z0-9_]+_status|alerts|_sync_log)$"
+                "pattern": "^(raw_[a-z0-9_]+|qb_projects|qb_project_picklist|[a-z0-9_]+_exceptions|[a-z0-9_]+_status|alerts|_sync_log)$"
               },
               { "not": { "pattern": "forecast" } }
             ]
@@ -81,7 +81,7 @@
     },
     "alerts": {
       "type": "array",
-      "items": { "enum": ["overdue_invoice", "below_threshold", "negative_balance"] }
+      "items": { "enum": ["overdue_invoice", "below_threshold", "negative_balance", "project_not_in_forecast"] }
     }
   }
 }

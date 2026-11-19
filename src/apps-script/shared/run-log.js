@@ -1,3 +1,7 @@
+function syncLogHeaders() {
+  return ['recipe', 'started_at', 'finished_at', 'row_count', 'status', 'error'];
+}
+
 function syncLogRow(input) {
   return {
     recipe: String(input.recipe ?? ''),
@@ -23,15 +27,6 @@ function syncLogFromError(payload, finishedAt) {
   });
 }
 
-function n8nRun() {
-  const raw = $input.first().json;
-  const finishedAt = $now.toISO();
-  if (raw && raw.execution && raw.execution.error) {
-    return [{ json: { ...syncLogFromError(raw, finishedAt), spreadsheetId: '' } }];
-  }
-  return [{ json: { ...syncLogRow(raw), spreadsheetId: raw.spreadsheetId || '' } }];
-}
-
-if (typeof $input !== 'undefined') {
-  return n8nRun();
+if (typeof module !== 'undefined') {
+  module.exports = { syncLogHeaders, syncLogRow, syncLogFromError };
 }

@@ -41,7 +41,9 @@
  * @property {string} source_id
  * @property {string} customer
  * @property {string} project_name
+ * @property {string} [parent_customer_id]
  * @property {boolean} active
+ * @property {string} [created_at] YYYY-MM-DD from the source CreateTime, when the source sent one
  */
 
 /**

@@ -52,7 +52,7 @@ function cellText(value) {
  * @param {{ column?: number, startRow?: number }} [options]
  * @returns {number} Zero-based row index
  */
-export function findHeaderRow(rows, label, options = {}) {
+function findHeaderRow(rows, label, options = {}) {
   const column = options.column ?? 0;
   const startRow = options.startRow ?? 0;
   const wanted = cellText(label);
@@ -80,7 +80,7 @@ export function findHeaderRow(rows, label, options = {}) {
  * @param {unknown[]} cells
  * @returns {unknown[]}
  */
-export function forwardFill(cells) {
+function forwardFill(cells) {
   /** @type {unknown[]} */
   const filled = [];
   let previous = null;
@@ -101,7 +101,7 @@ export function forwardFill(cells) {
  * @param {unknown} monthLabel
  * @returns {number | null}
  */
-export function monthNumber(monthLabel) {
+function monthNumber(monthLabel) {
   const name = cellText(monthLabel).toLowerCase();
   if (!name) return null;
   return MONTHS.get(name) ?? null;
@@ -114,7 +114,7 @@ export function monthNumber(monthLabel) {
  * @param {unknown} year
  * @returns {string} YYYY-MM
  */
-export function monthKey(monthLabel, year) {
+function monthKey(monthLabel, year) {
   const month = monthNumber(monthLabel);
   if (month == null) {
     throw new Error(`unknown month label ${JSON.stringify(monthLabel)}`);
@@ -127,6 +127,29 @@ export function monthKey(monthLabel, year) {
 }
 
 /**
+ * A v2 month header is a real date, stored as a Sheets serial or YYYY-MM-DD.
+ * Serial 0 is 1899-12-30, the same epoch as sheetsDateSerial. The key is YYYY-MM.
+ *
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+function dateMonthKey(value) {
+  if (typeof value === 'string') {
+    const text = cellText(value);
+    const iso = text.match(/^(\d{4})-(\d{2})-\d{2}$/);
+    if (!iso) return null;
+    return `${iso[1]}-${iso[2]}`;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 1 || value > 80000) return null;
+  const utc = Date.UTC(1899, 11, 30) + Math.round(value) * 86400000;
+  const date = new Date(utc);
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  if (year < 1990 || year > 2100) return null;
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+/**
  * Pair a forward-filled year row with month names on the header row.
  * Columns whose header is not a month name (Client, Notes, Before 9/1/2024) are skipped.
  *
@@ -134,7 +157,7 @@ export function monthKey(monthLabel, year) {
  * @param {unknown[]} headerRow
  * @returns {{ column: number, month: string }[]}
  */
-export function monthColumns(yearRow, headerRow) {
+function monthColumns(yearRow, headerRow) {
   const years = forwardFill(yearRow);
   /** @type {{ column: number, month: string }[]} */
   const columns = [];
@@ -152,18 +175,19 @@ export function monthColumns(yearRow, headerRow) {
  *
  * @param {unknown} tabName
  */
-export function isCompletedProjectTab(tabName) {
+function isCompletedProjectTab(tabName) {
   return cellText(tabName).toUpperCase().startsWith('COMPLETED');
 }
 
 /**
- * "$1,234.50" and "-$216.00" become numbers. "-" and blank become null.
+ * "$1,234.50" and "-$216.00" become numbers. "-", blank, and "N/A" become null.
  * Parentheses are a negative amount. An already-numeric cell is returned as-is.
+ * A broken formula such as "#REF!" still throws.
  *
  * @param {unknown} value
  * @returns {number | null}
  */
-export function parseCurrency(value) {
+function parseCurrency(value) {
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error(`currency is not finite: ${value}`);
     return value;
@@ -171,7 +195,9 @@ export function parseCurrency(value) {
   if (value == null) return null;
 
   let text = cellText(value);
-  if (text === '' || text === '-') return null;
+  if (text === '' || text === '-' || text === '—' || text === '–') return null;
+  const marker = text.toLowerCase();
+  if (marker === 'n/a' || marker === 'na' || marker === '#n/a') return null;
 
   let negative = false;
   if (text.startsWith('(') && text.endsWith(')')) {
@@ -196,4 +222,17 @@ export function parseCurrency(value) {
   const amount = Number(text.replaceAll(',', ''));
   if (!Number.isFinite(amount)) throw new Error(`currency is not a number: ${JSON.stringify(value)}`);
   return negative ? -amount : amount;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    findHeaderRow,
+    forwardFill,
+    monthNumber,
+    monthKey,
+    monthColumns,
+    dateMonthKey,
+    isCompletedProjectTab,
+    parseCurrency,
+  };
 }

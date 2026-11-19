@@ -1,17 +1,18 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { describe, it } from 'node:test';
-import {
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { describe, it } = require('node:test');
+const {
   findHeaderRow,
   forwardFill,
   isCompletedProjectTab,
   monthColumns,
   monthKey,
   parseCurrency,
-} from './sheet-parse.js';
+} = require('../src/apps-script/shared/sheet-parse.js');
 
-async function loadGrid(name) {
-  return JSON.parse(await readFile(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+function loadGrid(name) {
+  return JSON.parse(readFileSync(path.join(__dirname, 'fixtures', `${name}.json`), 'utf8'));
 }
 
 describe('findHeaderRow', () => {
@@ -120,8 +121,10 @@ describe('parseCurrency', () => {
     assert.equal(parseCurrency(grid[header + 2][3]), 175);
   });
 
-  it('rejects text that is not money', () => {
-    assert.throws(() => parseCurrency('N/A'), /currency is not a number/);
+  it('treats N/A as empty and still rejects a broken formula', () => {
+    assert.equal(parseCurrency('N/A'), null);
+    assert.equal(parseCurrency('n/a'), null);
+    assert.equal(parseCurrency('#N/A'), null);
     assert.throws(() => parseCurrency('#REF!'), /currency is not a number/);
   });
 });

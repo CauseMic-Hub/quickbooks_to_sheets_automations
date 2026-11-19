@@ -1,20 +1,11 @@
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
-
-function loadN8n(file, names) {
-  const code = readFileSync(new URL(file, import.meta.url), 'utf8');
-  return new Function(
-    '$input',
-    '$',
-    '$now',
-    `${code}\nreturn { ${names} };`,
-  )(undefined, undefined, undefined);
-}
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { describe, it } = require('node:test');
 
 describe('qbtime', () => {
-  const qbtime = loadN8n('./qbtime.js', 'mapTimePages');
-  const pages = JSON.parse(readFileSync(new URL('./fixtures/qbtime-pages.json', import.meta.url), 'utf8'));
+  const qbtime = require('../src/apps-script/shared/qbtime.js');
+  const pages = JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'qbtime-pages.json'), 'utf8'));
 
   it('maps billable hours from the jobcode and skips inactive timesheets', () => {
     const records = qbtime.mapTimePages(pages);
@@ -37,10 +28,10 @@ describe('qbtime', () => {
 });
 
 describe('sheets, run log, alerts, and notify', () => {
-  const sheets = loadN8n('./sheets.js', 'withSyncedAt');
-  const runLog = loadN8n('./run-log.js', 'syncLogRow, syncLogFromError');
-  const alerts = loadN8n('./alerts-tab.js', 'alertsToWrite, alertKey');
-  const notify = loadN8n('./notify.js', 'alertDigest, newAlerts');
+  const sheets = require('../src/apps-script/shared/sheets.js');
+  const runLog = require('../src/apps-script/shared/run-log.js');
+  const alerts = require('../src/apps-script/shared/alerts-tab.js');
+  const notify = require('../src/apps-script/shared/notify.js');
 
   it('stamps synced_at and writes arrays as JSON', () => {
     const [row] = sheets.withSyncedAt([{ source_id: '1', applied_to: ['9'] }], '2026-09-01T00:00:00.000Z');

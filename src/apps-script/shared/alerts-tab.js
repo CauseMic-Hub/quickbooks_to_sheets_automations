@@ -1,5 +1,22 @@
 const KEY_SEP = '\u001f';
 
+function alertHeaders() {
+  return [
+    'created_at',
+    'recipe',
+    'severity',
+    'alert_type',
+    'customer',
+    'project',
+    'period',
+    'message',
+    'lead',
+    'status',
+    'alert_key',
+    'synced_at',
+  ];
+}
+
 function alertKey(row) {
   return [
     row.recipe ?? '',
@@ -56,13 +73,6 @@ function alertsToWrite(existing, incoming, syncedAt) {
   return rows;
 }
 
-function n8nRun() {
-  const trigger = $('When called').first().json;
-  const existing = $input.all().map((item) => item.json);
-  const rows = alertsToWrite(existing, trigger.rows || [], $now.toISO());
-  return rows.map((json) => ({ json }));
-}
-
-if (typeof $input !== 'undefined') {
-  return n8nRun();
+if (typeof module !== 'undefined') {
+  module.exports = { alertHeaders, alertsToWrite, alertKey };
 }

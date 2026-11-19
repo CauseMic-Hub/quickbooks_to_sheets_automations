@@ -5,7 +5,11 @@
  * @param {{ flag: string | null }[]} rows
  * @param {string[]} alerts
  */
-export function rowsMatchingAlerts(rows, alerts) {
+function rowsMatchingAlerts(rows, alerts) {
   const wanted = new Set(alerts);
   return rows.filter((row) => row.flag != null && wanted.has(row.flag));
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { rowsMatchingAlerts };
 }

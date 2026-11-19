@@ -3,15 +3,23 @@ node_modules/
 .npm/
 coverage/
 
-# Local secrets. Credential *names* live in credentials.json; tokens stay in n8n Cloud.
+# Local secrets. Runtime secrets live in Apps Script Script Properties.
 .env
 .env.*
 !.env.example
 credentials.json
 
+# clasp project link and the logged-in account. Copy .clasp.json.example.
+.clasp.json
+.clasprc.json
+
 # Anonymized CSV/XLSX exports of the real sheets. Read locally, never commit.
 /samples/*
 !/samples/.gitkeep
+
+# Private forecast snapshots downloaded from Drive. Read locally, never commit.
+/fixtures/live/*
+!/fixtures/live/.gitkeep
 
 # Local n8n state and OS clutter
 .n8n/

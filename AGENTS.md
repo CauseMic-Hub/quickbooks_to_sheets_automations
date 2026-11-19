@@ -1,6 +1,6 @@
 # CauseMic QuickBooks → Sheets
 
-This repo is the source of truth for CauseMic's n8n Cloud automations: workflow JSON, recipe config, and transform logic. CauseMic is a small nonprofit consulting firm. The automations pull QuickBooks Online and QuickBooks Time into Google Sheets so finance can review the numbers. They do not close the books, and they do not edit human-maintained forecasts or retainer workbooks.
+This repo is the source of truth for CauseMic's Google Apps Script automations: the clasp project, recipe config, and transform logic. CauseMic is a small nonprofit consulting firm. The automations pull QuickBooks Online and QuickBooks Time into Google Sheets so finance can review the numbers. They do not close the books, and they do not edit human-maintained forecasts or retainer workbooks.
 
 Build cash flow first. Column layouts and the parse-by-label rules are in [docs/source-sheets.md](docs/source-sheets.md).
 
@@ -32,50 +32,57 @@ Alert rows are written to the hub `alerts` tab. Delivery (Slack, on a free works
 
 ## Source adapters
 
-Invoicing and time tracking may move to Operating or Bonsai in January. Which system is undecided. Isolate every source behind a fetch workflow that emits canonical records (`src/schemas`). Transforms accept those records only. Adding a source means a new `lib-<source>-fetch`, not a rewrite of `src/transforms`.
+Invoicing and time tracking may move to Operating or Bonsai in January. Which system is undecided. Isolate every source behind an adapter that emits canonical records (`src/schemas`). Transforms accept those records only. Adding a source means a new adapter, not a rewrite of `src/apps-script/shared`.
 
 ## Architecture
 
 ```
-lib-<source>-fetch  →  canonical records  →  src/transforms  →  lib-sheets-write  →  lib-run-log / lib-alerts
+adapters (qbo.js now; Operating or Bonsai later)
+  → canonical records (src/schemas)
+  → pure shared transforms (src/apps-script/shared)
+  → sheets-io writes to the hub
+  → log / alerts
 ```
 
-- `lib-<source>-fetch` (`lib-qbo-fetch`, `lib-qbt-fetch`, later `lib-operating-fetch` or `lib-bonsai-fetch`) talks to one source and emits canonical records.
-- `src/transforms` holds pure functions. No network, no sheets, no credentials. `node --test` covers them. Shared sheet parsing lives in `src/transforms/sheet-parse.js`.
-- `lib-sheets-write` writes recipe tabs using the recipe's `write.mode` (`replace`, `append`, or `upsert`) and `write.key_column`.
-- `lib-run-log` appends `_sync_log` and the recipe's `*_status` tab.
-- `lib-alerts` writes alert rows to the hub `alerts` tab. It does not deliver them.
+- `src/apps-script/qbo.js` talks to QuickBooks Online and emits canonical records. A later `operating.js` or `bonsai.js` would do the same for that source. Adapters are the only place that know a vendor's field names.
+- `src/apps-script/shared` holds pure functions. No `SpreadsheetApp`, `UrlFetchApp`, `PropertiesService`, or other Apps Script globals. No network and no credentials. `node --test` covers them. Shared sheet parsing lives in `src/apps-script/shared/sheet-parse.js`. Each file ends with `if (typeof module !== 'undefined') module.exports = {...}` so Node can `require` it and Apps Script can call the functions.
+- `sheets-io.js` writes hub tabs using `replace`, `append`, or `upsert` and the recipe's `key_column`.
+- `log.js` appends `_sync_log` and the recipe's `*_status` tab.
+- `alerts.js` writes alert rows to the hub `alerts` tab. It does not deliver them. `notify.js` is the swappable delivery step.
 
-Workflow Code nodes load this transform logic. They do not grow a second copy of the business rules.
+`src/apps-script` is the clasp `rootDir`. Tests and fixtures are not pushed.
+
+The n8n Cloud workflows are in [archive/n8n](archive/n8n). They are not the live runner.
 
 ## Naming
 
-| Prefix | Where | Role |
-| --- | --- | --- |
-| `lib-*` | `workflows/lib` | Reusable steps (fetch, write, log, alerts) |
-| `recipe-*` | `workflows/recipes` | One scheduled job. Config is `/recipes/<name>.json` with id `recipe-<name>` |
-| `health-*` | `workflows/health` | Checks that a source or the hub is reachable |
+| Prefix | Role |
+| --- | --- |
+| `run*` | Entry point called by the CauseMic menu or an installable trigger (`runCashflowSync`, `runProjectIdSuggestions`) |
+| `health*` | Check that a source or the hub is reachable |
+| `_` | Private helper. Leading underscore. |
 
 Canonical fields and sheet columns are `snake_case`.
 
 ## Credentials
 
-Secrets stay in n8n Cloud. This repo never holds tokens, client secrets, or refresh tokens.
+No secrets in code or in this repo. Spreadsheet ids, the QuickBooks realm id, and the Intuit client id and secret live in Apps Script **Script Properties**.
 
-Workflow JSON references placeholders such as `{{cred:qbo}}` (also `qbt`, `sheets`). A local resolver reads gitignored `config/credentials.json`, which maps each key to an n8n credential name. Copy `config/credentials.example.json` to create it.
+`.clasp.json` (the script id) is gitignored. Copy `.clasp.json.example`.
 
 ## Hub spreadsheet
 
-Every automation write goes to one hub spreadsheet, id in `HUB_SPREADSHEET_ID`.
+Every automation write goes to one hub spreadsheet, id in the `HUB_SPREADSHEET_ID` Script Property.
 
 Machine-owned tabs:
 
 - `raw_*` — canonical extracts and transform outputs
 - `qb_projects` — QuickBooks projects used for forecast matching
+- `qb_project_picklist` — active QuickBooks projects as a searchable label plus id
 - `*_exceptions` — rows a person reviews
-- `*_status` — per-recipe run status (append via `lib-run-log`)
-- `alerts` — alert rows (write via `lib-alerts`)
-- `_sync_log` — shared run log (append via `lib-run-log`)
+- `*_status` — per-recipe run status (append via `log.js`)
+- `alerts` — alert rows (write via `alerts.js`)
+- `_sync_log` — shared run log (append via `log.js`)
 
 The hub's `client_map` tab is human-maintained and read-only for the automation. Recipes may list it under `hub.reads`.
 
@@ -87,6 +94,9 @@ The cash flow forecast workbook (`FORECAST_SPREADSHEET_ID`) and the per-client r
 
 `/samples` contains anonymized CSV/XLSX exports of the real sheets. Read them when mapping columns or checking fixtures. Never commit them.
 
-## n8n
+## Rules
 
-Always use n8n-mcp to look up node schemas and validate workflows. Never guess node parameters.
+- No secrets in code or the repo. Script Properties only.
+- Forecasts, the Retainers tab, and per-client retainer workbooks are read-only.
+- The hub is the only write target.
+- Pure logic goes in `src/apps-script/shared` and gets unit-tested with `npm test`.

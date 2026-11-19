@@ -1,21 +1,12 @@
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
-import { deriveInvoiceStatus } from './cash-flow.js';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { describe, it } = require('node:test');
+const { deriveInvoiceStatus } = require('../src/apps-script/shared/cash-flow.js');
+const qbo = require('../src/apps-script/shared/qbo-transform.js');
 
-function loadN8n(file) {
-  const code = readFileSync(new URL(file, import.meta.url), 'utf8');
-  return new Function(
-    '$input',
-    '$',
-    '$now',
-    `${code}\nreturn { buildEntityQuery, nextPageQuery, pageExhausted, planQboRequests, mapQboRun, mapInvoices, mapPayments, mapProjects, toCashSnapshot, invoiceStatus };`,
-  )(undefined, undefined, undefined);
-}
-
-const qbo = loadN8n('./qbo.js');
-const entities = JSON.parse(readFileSync(new URL('./fixtures/qbo-entities.json', import.meta.url), 'utf8'));
-const reports = JSON.parse(readFileSync(new URL('./fixtures/qbo-reports.json', import.meta.url), 'utf8'));
+const entities = JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'qbo-entities.json'), 'utf8'));
+const reports = JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'qbo-reports.json'), 'utf8'));
 
 function pages() {
   return [
@@ -39,6 +30,46 @@ describe('qbo queries', () => {
     assert.match(query, /Balance > '0'/);
     assert.match(query, /TxnDate >= '2026-08-01'/);
     assert.match(query, /STARTPOSITION 1 MAXRESULTS 1000/);
+  });
+
+  it('reports a ProjectRef that is not the project customer', () => {
+    const customers = [
+      { Id: '10', DisplayName: 'Harbor Food Bank', IsProject: false },
+      {
+        Id: '11',
+        DisplayName: 'Website',
+        IsProject: true,
+        ParentRef: { value: '10', name: 'Harbor Food Bank' },
+      },
+    ];
+    const invoice = {
+      Id: '500',
+      TxnDate: '2026-09-15',
+      DueDate: '2026-10-15',
+      TotalAmt: 100,
+      Balance: 0,
+      CustomerRef: { value: '11', name: 'Harbor Food Bank:Website' },
+      ProjectRef: { value: '900', name: 'Website' },
+    };
+    const payment = {
+      Id: '800',
+      TxnDate: '2026-10-02',
+      CustomerRef: { value: '11', name: 'Harbor Food Bank:Website' },
+      Line: [{ Amount: 100, LinkedTxn: [{ TxnId: '500', TxnType: 'Invoice' }] }],
+    };
+    const text = qbo.describeInvoiceProjectLink(invoice, payment, customers);
+    assert.match(text, /CustomerRef: 11 Harbor Food Bank:Website \(project customer, parent 10\)/);
+    assert.match(text, /ProjectRef: 900 Website \(not a customer\)/);
+    assert.match(text, /Filed project_id: 11/);
+    assert.match(text, /Filed line invoice 500: project_id 11, parent 10/);
+  });
+
+  it('leaves an Id IN clause ungrouped so QuickBooks can parse it', () => {
+    const query = qbo.buildEntityQuery('Invoice', { where: qbo.invoiceIdWhere(['2001', '2002']) }, 1);
+    assert.equal(
+      query,
+      "SELECT * FROM Invoice WHERE Id IN ('2001','2002') STARTPOSITION 1 MAXRESULTS 1000",
+    );
   });
 
   it('keeps the invoice where clause off the customer lookup', () => {
@@ -98,6 +129,36 @@ describe('qbo canonical records', () => {
     assert.equal(byId['502'].customer, 'Harbor Food Bank');
   });
 
+  it('attributes payment lines and skips zero invoices, credit memos, and journals', () => {
+    const bundle = JSON.parse(readFileSync(
+      path.join(__dirname, '../fixtures/static/payment-lines.json'),
+      'utf8',
+    ));
+    const invoices = qbo.mapInvoices(bundle.invoices, bundle.payments, bundle.customers, '2023-07-01');
+    const lines = qbo.mapPaymentLines(bundle.payments, bundle.customers, invoices);
+    const byPayment = {};
+    for (const line of lines) {
+      if (!byPayment[line.payment_id]) byPayment[line.payment_id] = [];
+      byPayment[line.payment_id].push(line);
+    }
+    assert.deepEqual(byPayment['800'].map((line) => [line.project_id, line.amount, line.date]), [
+      ['11', 200, '2023-01-20'],
+      ['12', 80, '2023-01-20'],
+    ]);
+    assert.equal(byPayment['801'][0].amount, 100);
+    assert.equal(byPayment['801'][0].date, '2023-02-10');
+    assert.equal(byPayment['802'][0].amount, 50);
+    assert.equal(byPayment['802'][0].date, '2023-03-10');
+    assert.equal(byPayment['801'][0].project_id, '11');
+    assert.equal(byPayment['803'], undefined);
+    assert.equal(byPayment['805'], undefined);
+    assert.equal(byPayment['806'], undefined);
+    assert.equal(byPayment['804'][0].project_id, '');
+    assert.equal(byPayment['804'][0].parent_customer_id, '10');
+    assert.equal(byPayment['804'][0].amount, 150);
+    assert.equal(qbo.invoiceIdWhere(['2001', "20'05"]), "Id IN ('2001','20''05')");
+  });
+
   it('leaves payment.project_id empty when linked invoices disagree', () => {
     const payments = [{
       Id: '700',
@@ -126,6 +187,7 @@ describe('qbo canonical records', () => {
       source_id: '11',
       customer: 'Harbor Food Bank',
       project_name: 'Website',
+      parent_customer_id: '10',
       active: true,
     });
     const withInvoices = qbo.mapQboRun(
@@ -133,6 +195,32 @@ describe('qbo canonical records', () => {
       pages(),
     );
     assert.equal(withInvoices.at(-1).project_name, 'Website');
+  });
+
+  it('maps MetaData.CreateTime onto optional created_at', () => {
+    const projects = qbo.mapProjects([
+      {
+        Id: '20',
+        DisplayName: 'North Clinic',
+        Active: true,
+        Job: false,
+        IsProject: false,
+      },
+      {
+        Id: '21',
+        DisplayName: 'Annual Plan',
+        Active: true,
+        Job: true,
+        IsProject: true,
+        ParentRef: { value: '20', name: 'North Clinic' },
+        FullyQualifiedName: 'North Clinic:Annual Plan',
+        MetaData: { CreateTime: '2026-09-12T15:04:05-07:00' },
+      },
+    ]);
+    assert.equal(projects.length, 1);
+    assert.equal(projects[0].created_at, '2026-09-12');
+    assert.equal(projects[0].customer, 'North Clinic');
+    assert.equal(Object.hasOwn(qbo.mapProjects(entities.customers)[0], 'created_at'), false);
   });
 
   it('builds a cash snapshot from the balance sheet and profit and loss', () => {

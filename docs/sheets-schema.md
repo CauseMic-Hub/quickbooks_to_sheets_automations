@@ -1,24 +1,24 @@
 # Hub sheet schema — cash flow sync
 
-Proposal for `recipe-cashflow-sync`. Nothing in this document is built yet.
+Adopted contract for the cash flow sync. v2 is the forecast the sync reads (`CONFIG.forecastLayout` is `v2`). The legacy workbook is only for the migration and for `runProjectIdValidation`. Part 1 (`qb_projects`, `project_id_suggestions`) and Part 2 (`runCashflowSync`, including `forecast_status`) are built. `project_id_validation` compares the reviewed ids to legacy forecast history.
 
-The forecast workbook stays read-only. Every write below is a machine-owned hub tab. `client_map` is human-maintained and read-only. `Sheet7` is ignored. The Retainers tab is out of scope for this recipe.
+The forecast workbook stays read-only. Every write below is a machine-owned hub tab. `client_map` is human-maintained and read-only. `Sheet7` is ignored. The Retainers tab is out of scope for the cash flow sync.
 
-The retainer proposal is the last section. It adds columns E–J on `client_map`. Cash flow still reads only columns A–D.
+The retainer section is still the last section. It adds columns E–J on `client_map`. Cash flow still reads only columns A–D.
 
-`docs/lib.md` is not in the repo. This proposal follows `AGENTS.md`, `docs/source-sheets.md`, `docs/architecture.md`, and the library workflows.
+`writeTab` appends `synced_at` after the columns listed below. Letter addresses are the columns before that timestamp.
 
-## Decisions to approve
+## Adopted decisions
 
 1. **Config file.** The recipe id is `recipe-cashflow-sync`. `scripts/validate-recipes.js` requires the file name to be the id without the `recipe-` prefix, so the config file is `recipes/cashflow-sync.json`. `recipes/cash-flow.json` is the same use case under the old id and will be removed when this recipe is added, so the two configs do not diverge.
-2. **Tab names.** The validator currently rejects any hub tab whose name contains `forecast`. This recipe needs two machine-owned tabs, `raw_forecast` and `forecast_exceptions`. The build will allow those two names and keep rejecting every other `*forecast*` tab, plus any write to `client_map` or to the forecast workbook.
+2. **Tab names.** Machine-owned forecast tabs are `raw_forecast`, `forecast_exceptions`, `forecast_status`, and `project_id_suggestions`. Every other `*forecast*` write is rejected, as is any write to `client_map` or to the forecast workbook.
 3. **One key column, two write modes.** Every raw and exception row carries `row_key`. The recipe default is `replace`. `raw_cash` is the exception: `upsert` on `row_key`, and `row_key` is `as_of`. The schema gains `write.upsert_tabs: ["raw_cash"]`.
 4. **Amount check is the month total.** A forecast cell is the expected cash for one client, one project, and one month. Several invoices often share that cell. `amount_mismatch` compares the sum of high-confidence invoice totals for that project and cash month with the cell. Default tolerance is **$1.00** absolute (`match.amount_tolerance` on the recipe). One mismatch row per project-month. Individual invoices still appear on `paid_this_period` and `overdue`.
 5. **Low confidence is a review row.** `project_id` and exact normalized `name` matches are `high`. `fuzzy` is always `low`. A low-confidence candidate is stored on the exception so a person can see it, and it is not used for the amount check.
 6. **Completed-project rows with a blank Client are skipped.** In the sample, the second header (column A `Client`, column B `Completed Projects`) is followed by project rows whose Client cell is empty. The parser does not copy a client down across that header. Those rows are counted as `skipped_blank_client` on the run log and are omitted from `raw_forecast`. Confirm this matches the live sheet before we rely on name matching for completed work.
-7. **Alerts stay on the hub.** `overdue`, `missing_from_forecast`, and `amount_mismatch` are written through `lib-alerts`. `paid_this_period` is not. `lib-notify` is not called. `lib-alerts` dedupes on recipe + alert type + customer + project + period, and it keeps a row whose status is anything other than `new`. The exceptions tab is one row per invoice (or per project-month for amount mismatches). The alert message lists document numbers when several invoices share a key.
+7. **Alerts stay on the hub.** `overdue`, `missing_from_forecast`, `amount_mismatch`, and `project_not_in_forecast` are written through `alerts.js`. `paid_this_period` is not. `project_not_in_forecast` is a warning for an active QuickBooks project created within `CONFIG.newProjectWindowDays` (60) whose id is on no v2 forecast row. `lib-notify` is not called. `lib-alerts` dedupes on recipe + alert type + customer + project + period, and it keeps a row whose status is anything other than `new`. The exceptions tab is one row per invoice (or per project-month for amount mismatches). The alert message lists document numbers when several invoices share a key.
 
-Schedule: `0 6 1 * *`, `America/Los_Angeles`, plus a Manual Trigger. Lookback is 1 month (`lookback.unit: months`, `lookback.count: 1`). The closed month is the previous calendar month in that timezone. A run on 1 Oct 2026 uses September 2026, `as_of` `2026-09-30`.
+Schedule: day 11 at 06:00 `America/Los_Angeles` (`CONFIG.schedules.cashFlow`), plus the menu. Lookback is 1 month. The closed month is the previous calendar month in that timezone. A run on 11 Oct 2026 uses September 2026, `as_of` `2026-09-30`.
 
 ## What the sample actually contains
 
@@ -35,7 +35,7 @@ Tab `Cash Flow Forecast` in the local anonymized workbook. Counts below are from
 | Completed band | Row 69 is a second `Client` header. Column B says `Completed Projects`. About 208 project rows follow, every Client cell blank. Its month labels stop at Feb 2026; nine amount cells sit further right, under the primary header |
 | Summary | `TOTAL`, `Starting Cash Balance`, `Cash In`, `Cash Out (Payroll)`, `Cash Out (Other)`, `Ending Balance` |
 
-There is no `QB Project ID` column. Amounts are numeric cells with format `"$"#,##0.00`, not currency strings. The small fixture in `src/transforms/fixtures/cash-flow-forecast-grid.json` still has the year on the row above the header and values like `$1,234.50`. The parser accepts both.
+There is no `QB Project ID` column. Amounts are numeric cells with format `"$"#,##0.00`, not currency strings. The small fixture in `test/fixtures/cash-flow-forecast-grid.json` still has the year on the row above the header and values like `$1,234.50`. The parser accepts both.
 
 Legend fills on the swatch cells:
 
@@ -53,9 +53,9 @@ Amount cells in this export are uncolored. The black fills in the month grid are
 
 ## Forecast parsing
 
-Implemented in `src/transforms` on top of `src/transforms/sheet-parse.js`. The workflow reads values only. It does not write the forecast.
+Implemented in `src/apps-script/shared` on top of `src/apps-script/shared/sheet-parse.js`. The script reads values only. It does not write the forecast.
 
-Read `Cash Flow Forecast!A1:BZ` with `valueRenderOption=UNFORMATTED_VALUE`. Numbers stay numbers. `parseCurrency` already accepts a number, `$1,234.50`, `-$216.00`, and parentheses. Blank and `-` are null and are not written. `0` is a real amount and is written.
+Read `Cash Flow Forecast!A1:BZ` with `valueRenderOption=UNFORMATTED_VALUE`. Numbers stay numbers. `parseCurrency` already accepts a number, `$1,234.50`, `-$216.00`, and parentheses. Blank, `-`, and `N/A` are null and are not written. `0` is a real amount and is written.
 
 Steps:
 
@@ -69,22 +69,131 @@ Steps:
 
 ## Hub columns
 
-`lib-sheets-write` appends `synced_at`. Column order is the order below, so the formulas can use letters. `row_key` is on every row.
+`writeTab` appends `synced_at`. Column order is the order below. `row_key` is on the raw and exception rows. `qb_projects`, `qb_project_picklist`, `project_id_suggestions`, and `forecast_status` use the columns in their own tables.
 
 ### `qb_projects` — replace
 
-Lookup list for an optional forecast `QB Project ID` column. One row per QuickBooks project, including inactive projects.
+Built. One row per QuickBooks project, including inactive projects. `refreshQbProjects` writes this tab. `runProjectIdSuggestions` calls that refresh, then writes suggestions.
 
 | Column | Letter | Value |
 | --- | --- | --- |
 | `customer` | A | Parent customer display name |
 | `project_name` | B | Project display name |
-| `project_id` | C | QuickBooks project id (`source_id` on the canonical project) |
-| `active` | D | `true` or `false` |
-| `source_system` | E | `qbo` |
-| `match_key` | F | `normalize(customer) + "\|" + normalize(project_name)` |
-| `row_key` | G | `project_id` |
-| `synced_at` | H | Writer timestamp |
+| `project_id` | C | QuickBooks project id |
+| `parent_customer_id` | D | QuickBooks id of the parent customer |
+| `active` | E | `true` or `false` |
+| `synced_at` | F | Writer timestamp |
+
+### `qb_project_picklist` — replace
+
+Built. Active projects only, sorted by customer then project name, case-insensitive. `refreshQbProjects` writes this tab in the same run as `qb_projects`. The v2 forecast imports columns A and B. It does not write this tab.
+
+| Column | Letter | Value |
+| --- | --- | --- |
+| `label` | A | `<customer> — <project_name> (<project_id>)`. Em dash with spaces. The id is the last parentheses |
+| `project_id` | B | QuickBooks project id |
+| `customer` | C | Parent customer display name |
+| `project_name` | D | Project display name |
+| `synced_at` | E | Writer timestamp |
+
+### `project_id_suggestions` — replace
+
+Built. One row per forecast client and project. `confirmed` is a checkbox and is false for new rows; carried forward by `row_key` for existing rows. A `row_key` that is no longer on the forecast is left off the tab. `_sync_log` records `dropped_confirmations=N` on that run.
+
+| Column | Letter | Value |
+| --- | --- | --- |
+| `client` | A | Forecast client, trimmed |
+| `project` | B | Forecast project, trimmed. Blank when the forecast project cell is empty |
+| `source_tabs` | C | `cash_flow`, `retainers`, or `both` |
+| `suggested_project_id` | D | Blank when the score is under `CONFIG.projectIdMatch.minScore` (0.72) |
+| `suggested_customer` | E | |
+| `suggested_project_name` | F | |
+| `score` | G | Lower of the client score and the project score |
+| `confidence` | H | `high`, `low`, or blank |
+| `reason` | I | `no match` when nothing clears the threshold |
+| `confirmed` | J | Checkbox. False for new rows; carried forward by `row_key` for existing rows |
+| `confirmed_project_id` | K | A person can type an id. Carried forward by `row_key`. Blank on a new row |
+| `row_key` | L | Folded client, a pipe, folded project. Years stay in this key |
+| `synced_at` | M | Writer timestamp |
+
+### `project_id_validation` — replace
+
+Built. One row per `project_id_suggestions` row whose `source_tabs` is `cash_flow` or `both`. Retainer-only rows are skipped. The tool does not write `project_id_suggestions` or any forecast workbook.
+
+Cash is the payment-line amount applied to an invoice, in the payment's month, on that invoice's project. A payment line linked to a credit memo, a refund, or a journal entry is ignored. A $0 invoice is skipped. Payment lines whose invoice has no project are totaled by parent customer in `parent_unassigned_cash`.
+
+`strong` is `matched_within_1` at least 70% of `forecast_months` and `total_diff_pct` within 10. `partial` is `matched_within_1` at least 30%. Tolerance is `CONFIG.amountTolerance` ($1). These thresholds are the starting values in `CONFIG.projectIdValidation`.
+
+Verdict, first match: `invalid_id`, `duplicate_id`, `confirmed_blank`, `no_forecast_history`, `no_qbo_activity`, `alternative_better`, `strong`, `partial`, `mismatch`. A row with no effective id is reported with a blank verdict.
+
+`needs_review` is independent of `verdict`. `review_reason` is semicolon-separated: `exact_name_sibling`, `deleted_sibling`, `year_token_mismatch`, `fy_vs_calendar`, `alternative_better`, `split_history`, `duplicate_forecast_key`.
+
+| Column | Letter | Value |
+| --- | --- | --- |
+| `client` | A | Forecast client |
+| `project` | B | Forecast project |
+| `row_key` | C | Same fold as `project_id_suggestions` |
+| `mapping_source` | D | `confirmed_id`, `confirmed_suggestion`, `confirmed_blank`, `unreviewed_suggestion`, or blank |
+| `mapped_project_id` | E | Effective id. Blank when the row is not scored |
+| `qbo_customer` | F | Parent customer on `qb_projects` |
+| `qbo_project_name` | G | |
+| `qbo_active` | H | `true` or `false`. Blank when the id is not on `qb_projects` |
+| `forecast_months` | I | Past months with a non-zero forecast amount, through the last closed month |
+| `qbo_months` | J | Months with non-zero payment-line cash for the id |
+| `matched_months` | K | Months where both are non-zero and within tolerance |
+| `matched_within_1` | L | Forecast months matched by unused QBO cash in the same month or one month either side |
+| `forecast_total` | M | Forecast sum over the overlapping month span, zeros included |
+| `qbo_total` | N | QBO sum over that same span |
+| `total_diff_pct` | O | `(qbo_total - forecast_total) / abs(forecast_total) * 100`, one decimal. Blank when the ranges do not overlap |
+| `first_forecast_month` | P | `YYYY-MM` |
+| `last_forecast_month` | Q | |
+| `first_qbo_month` | R | |
+| `last_qbo_month` | S | |
+| `best_alt_project_id` | T | Sibling under the same parent that scores higher, or the sibling that explains `split_history` |
+| `best_alt_project_name` | U | |
+| `best_alt_matched_within_1` | V | That sibling's own `matched_within_1` |
+| `combined_matched_within_1` | W | Mapped id plus that sibling, when `split_history` is set. Blank otherwise |
+| `parent_unassigned_cash` | X | Payment lines in the history window whose invoice has no project, for this parent customer |
+| `verdict` | Y | See the order above |
+| `needs_review` | Z | `true` or `false` |
+| `review_reason` | AA | Semicolon-separated codes. Blank when `needs_review` is false |
+| `note` | AB | `not_scored`, `duplicate_forecast_key`, or a sibling id when two different siblings explain the row |
+| `synced_at` | AC | Writer timestamp |
+
+### `project_id_validation_detail` — replace
+
+One row per `row_key` and month where the forecast amount or the QBO cash is non-zero. `month` is the first of that month, stored as a date.
+
+| Column | Letter | Value |
+| --- | --- | --- |
+| `row_key` | A | |
+| `mapped_project_id` | B | |
+| `month` | C | First of the month, as a date |
+| `forecast_amount` | D | Number. `0` when that month has no forecast cell |
+| `qbo_cash` | E | Number. `0` when that month has no payment-line cash |
+| `difference` | F | `qbo_cash - forecast_amount` |
+| `synced_at` | G | Writer timestamp |
+
+### `forecast_status` — replace
+
+Built. This is the contract with the v2 forecast's `qb_status` tab. The automation writes the hub tab. The v2 workbook's `qb_status` tab holds only:
+
+```text
+=IMPORTRANGE(<hub id>, "forecast_status!A:F")
+```
+
+`A:F` is exactly these six columns, in this order. `synced_at` is column G and is outside the import.
+
+| Column | Letter | Value |
+| --- | --- | --- |
+| `qb_project_id` | A | QuickBooks project id |
+| `month` | B | First day of the month, stored as a date value, not text |
+| `status` | C | `paid`, `overdue`, or `invoiced` |
+| `amount` | D | Number |
+| `doc_number` | E | QuickBooks document number |
+| `note` | F | Short note. Blank when there is nothing to say |
+
+One row per project per month that has QuickBooks activity. `paid` uses the payment month. `overdue` and `invoiced` use the due-date month. A project-month with no QuickBooks activity is absent. `raw_invoices.status` still uses `open` for an invoice that is not paid and not overdue. `forecast_status` maps that case to `invoiced`.
 
 ### `raw_invoices` — replace
 
@@ -212,7 +321,7 @@ Retainer rules for columns E–J are in the last section.
 
 ## Matching
 
-`src/transforms/match.js`. Inputs are canonical invoices, payments, forecast cells, and `client_map` rows. No network and no sheet calls.
+`src/apps-script/shared/match.js`. Inputs are canonical invoices, payments, forecast cells, and `client_map` rows. No network and no sheet calls.
 
 **Names.** `normalize` trims, lowercases, collapses internal whitespace, and strips `.` `,` `'` `"`. `&` stays `&`. `Harbor Clinic` and `harbor  clinic` match. `h ` in the sample becomes `h`.
 
@@ -256,6 +365,8 @@ An invoice can be both `overdue` and `missing_from_forecast`. A month that misma
 Reports combine into one `cash_snapshot` through the existing mapper.
 
 ## Formulas the forecast can use later
+
+The v2 `qb_status` tab does not use these. It imports `forecast_status!A:F`. The examples below are optional lookups, and they still name the old `qb_projects` letters. `project_id` is now column C and there is no `match_key` column.
 
 These are examples for finance to paste. The automation does not write them. `IMPORTRANGE` needs a one-time permission on the forecast file. Replace `HUB_ID` with `HUB_SPREADSHEET_ID`.
 
@@ -334,7 +445,7 @@ No fill, white, and any color that is not a legend swatch are unknown. Unknown d
     "key_column": "row_key",
     "upsert_tabs": ["raw_cash"]
   },
-  "alerts": ["overdue", "missing_from_forecast", "amount_mismatch"]
+  "alerts": ["overdue", "missing_from_forecast", "amount_mismatch", "project_not_in_forecast"]
 }
 ```
 
@@ -381,7 +492,7 @@ Tab `Retainers` in the anonymized forecast workbook. 22 project rows, then six t
 
 ### Reading the Retainers tab
 
-Values only, `valueRenderOption=UNFORMATTED_VALUE`, through `src/transforms/sheet-parse.js`. Same `normalize` as cash flow: trim, lowercase, collapse internal whitespace, strip `.` `,` `'` `"`. `&` stays `&`.
+Values only, `valueRenderOption=UNFORMATTED_VALUE`, through `src/apps-script/shared/sheet-parse.js`. Same `normalize` as cash flow: trim, lowercase, collapse internal whitespace, strip `.` `,` `'` `"`. `&` stays `&`.
 
 1. `findHeaderRow(rows, 'Client')`.
 2. Year row: the row above that header. Coerce `2024`, `2024.0`, and `"2024"` to `"2024"`. `forwardFill`, then `monthColumns`. `Before 9/1/2024` is not a month.

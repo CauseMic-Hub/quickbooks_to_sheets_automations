@@ -1,6 +1,8 @@
 # Library workflows
 
-Each file in `workflows/lib` is a sub-workflow. It starts with an Execute Workflow Trigger and declares typed inputs. Nothing here is published. `n8n:push` resolves `{{cred:*}}` and `{{env:*}}` and injects the transform named in a Code node's `@source` note. The `jsCode` stored in git is a stub; the file under `src/transforms` is the logic.
+This describes the retired n8n libraries. The workflow JSON is in `archive/n8n/workflows`. The live runner is Google Apps Script. See `AGENTS.md`.
+
+Each file in `archive/n8n/workflows/lib` is a sub-workflow. It starts with an Execute Workflow Trigger and declares typed inputs. Nothing here is published. `n8n:push` resolves `{{cred:*}}` and `{{env:*}}` and injects the transform named in a Code node's `@source` note. The `jsCode` stored in git is a stub; the file that was under `src/transforms` (now `src/apps-script/shared`) is the logic.
 
 Code nodes cannot read credentials. Fetches use the HTTP Request node (or Google Sheets / Slack) so the credential stays on that node.
 
@@ -25,13 +27,13 @@ Invoices billed to a project usually put that project's customer id in `Customer
 
 Resolution order for `invoice.project_id`:
 
-1. `ProjectRef.value` when it is present.
+1. `ProjectRef.value` when that id is a project customer.
 2. Otherwise `CustomerRef.value` when that customer has `IsProject` true.
-3. Otherwise null. The customer name stays on `invoice.customer`. When the bill-to customer is a project, `customer` is the parent customer's display name and `project` is the project's display name.
+3. Otherwise null. A Projects page id on `ProjectRef` is ignored. The customer name stays on `invoice.customer`. When the bill-to customer is a project, `customer` is the parent customer's display name and `project` is the project's display name.
 
 Payments are still customer-level. They have `CustomerRef` and `Line[].LinkedTxn` pointing at invoices, and they may also have `ProjectRef`. `payment.project_id` is:
 
-1. `ProjectRef.value` when it is present.
+1. `ProjectRef.value` when that id is a project customer.
 2. Otherwise `CustomerRef.value` when that customer is a project.
 3. Otherwise the `project_id` shared by every linked invoice, when those invoices were fetched in the same run and they all agree.
 4. Otherwise null.
@@ -75,7 +77,7 @@ One call returns one report, so the workflow item is an extract, not a cash snap
 - Balance Sheet: `{ report, as_of, ending_cash }`. Ending cash is the `BankAccounts` section total, or a row named Total Bank Accounts, Cash and cash equivalents, or Total Cash.
 - Profit & Loss: `{ report, as_of, payroll_out, other_out }`. Payroll is expense rows whose label matches payroll, wage, salary, or compensation. `other_out` is total expenses minus that, floored at zero. Both are positive amounts.
 
-`toCashSnapshot({ asOf, balanceSheet, profitAndLoss })` in `src/transforms/qbo.js` builds the canonical cash snapshot once both reports have been fetched.
+`toCashSnapshot({ asOf, balanceSheet, profitAndLoss })` in `src/apps-script/shared/qbo.js` builds the canonical cash snapshot once both reports have been fetched.
 
 ### Output
 
@@ -89,7 +91,7 @@ One item per canonical record.
 
 QuickBooks Time is the TSheets API, not QuickBooks Online. There is no built-in n8n node and no `quickBooksOAuth2Api` for it. Base URL: `https://rest.tsheets.com/api/v1`.
 
-Auth is OAuth 2.0. Send `Authorization: Bearer <token>` on every request ([TSheets API docs](https://tsheetsteam.github.io/api_docs/)). In n8n that is a Header Auth credential (header name `Authorization`, value `Bearer <token>`), referenced as `{{cred:qbtime}}`. It is a different credential from `{{cred:qbo}}`. This repo has no `.env`, so the live credential list was not checked. The workflow is tested against fixtures in `src/transforms/fixtures/qbtime-pages.json`. If the instance has no QuickBooks Time credential, leave the workflow unpushed.
+Auth is OAuth 2.0. Send `Authorization: Bearer <token>` on every request ([TSheets API docs](https://tsheetsteam.github.io/api_docs/)). In n8n that is a Header Auth credential (header name `Authorization`, value `Bearer <token>`), referenced as `{{cred:qbtime}}`. It is a different credential from `{{cred:qbo}}`. This repo has no `.env`, so the live credential list was not checked. The workflow is tested against fixtures in `test/fixtures/qbtime-pages.json`. If the instance has no QuickBooks Time credential, leave the workflow unpushed.
 
 ### Timesheets
 
@@ -186,4 +188,4 @@ Do not connect this workflow to a recipe. It is a stand-in until the alert forma
 
 ### Output
 
-Reads the `alerts` tab, keeps rows with `status` `new`, and posts one digest message through the Slack node with `{{cred:slack}}` (`slackOAuth2Api`). If there are no `new` rows, it does not post. The digest text is built by `src/transforms/notify.js`.
+Reads the `alerts` tab, keeps rows with `status` `new`, and posts one digest message through the Slack node with `{{cred:slack}}` (`slackOAuth2Api`). If there are no `new` rows, it does not post. The digest text is built by `src/apps-script/shared/notify.js`.

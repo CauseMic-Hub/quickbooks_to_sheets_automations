@@ -1,11 +1,16 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { describe, it } from 'node:test';
-import { rowsMatchingAlerts } from './alerts.js';
-import { cashSnapshotSheetRow, deriveInvoiceStatus, invoiceExceptions } from './cash-flow.js';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { describe, it } = require('node:test');
+const { rowsMatchingAlerts } = require('../src/apps-script/shared/alerts.js');
+const {
+  cashSnapshotSheetRow,
+  deriveInvoiceStatus,
+  invoiceExceptions,
+} = require('../src/apps-script/shared/cash-flow.js');
 
 const invoices = JSON.parse(
-  await readFile(new URL('./fixtures/invoices.json', import.meta.url), 'utf8'),
+  readFileSync(path.join(__dirname, 'fixtures', 'invoices.json'), 'utf8'),
 );
 
 describe('deriveInvoiceStatus', () => {

@@ -46,6 +46,32 @@ describe('canonical schemas', () => {
     assert.deepEqual(invoice.properties.status.enum, ['paid', 'overdue', 'open']);
   });
 
+  it('lists project id suggestion columns in hub write order', async () => {
+    const suggestion = await readSchema('project-id-suggestion');
+    assert.deepEqual(suggestion.required, [
+      'client',
+      'project',
+      'source_tabs',
+      'suggested_project_id',
+      'suggested_customer',
+      'suggested_project_name',
+      'score',
+      'confidence',
+      'reason',
+      'confirmed',
+      'confirmed_project_id',
+      'row_key',
+    ]);
+    assert.equal(suggestion.properties.confirmed.type, 'boolean');
+    assert.equal(suggestion.additionalProperties, false);
+  });
+
+  it('keeps project created_at optional', async () => {
+    const project = await readSchema('project');
+    assert.equal(project.required.includes('created_at'), false);
+    assert.equal(project.properties.created_at.pattern, '^\\d{4}-\\d{2}-\\d{2}$');
+  });
+
   it('leaves forecast background color optional', async () => {
     const forecast = await readSchema('forecast-cell');
     assert.equal(forecast.required.includes('background_color'), false);

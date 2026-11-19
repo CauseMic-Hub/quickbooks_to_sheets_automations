@@ -2,17 +2,13 @@
   "name": "quickbooks-to-sheets-automations",
   "version": "0.1.0",
   "private": true,
-  "description": "Source of truth for CauseMic n8n workflows that sync QuickBooks into Google Sheets.",
+  "description": "Source of truth for CauseMic Apps Script that syncs QuickBooks into Google Sheets.",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test",
-    "validate": "node scripts/validate-recipes.js",
-    "n8n:list": "node scripts/n8n-cli.js list",
-    "n8n:pull": "node scripts/n8n-cli.js pull",
-    "n8n:push": "node scripts/n8n-cli.js push",
-    "n8n:validate": "node scripts/n8n-cli.js validate"
+    "test": "node --test test src/schemas scripts",
+    "validate": "node scripts/validate-recipes.js"
   }
 }

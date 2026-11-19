@@ -22,12 +22,6 @@ function withSyncedAt(rows, syncedAt) {
   });
 }
 
-function n8nRun() {
-  const trigger = $('When called').first().json;
-  const rows = withSyncedAt(trigger.rows || [], $now.toISO());
-  return rows.map((json) => ({ json }));
-}
-
-if (typeof $input !== 'undefined') {
-  return n8nRun();
+if (typeof module !== 'undefined') {
+  module.exports = { withSyncedAt };
 }

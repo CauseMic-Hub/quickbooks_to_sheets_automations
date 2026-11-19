@@ -1,0 +1,53 @@
+{
+  "projects": [
+    {
+      "customer": "Linden Library",
+      "project_name": "Reading Room",
+      "project_id": "11",
+      "parent_customer_id": "10",
+      "active": true
+    },
+    {
+      "customer": "Linden Library",
+      "project_name": "Archive",
+      "project_id": "12",
+      "parent_customer_id": "10",
+      "active": true
+    },
+    {
+      "customer": "Linden Library",
+      "project_name": "Completed - Reading Room (deleted)",
+      "project_id": "13",
+      "parent_customer_id": "10",
+      "active": false
+    },
+    {
+      "customer": "Linden Library",
+      "project_name": "2026 Reading Room",
+      "project_id": "14",
+      "parent_customer_id": "10",
+      "active": true
+    },
+    {
+      "customer": "Linden Library",
+      "project_name": "Archive",
+      "project_id": "15",
+      "parent_customer_id": "10",
+      "active": true
+    },
+    {
+      "customer": "Linden Library",
+      "project_name": "Completed - Old Stacks (deleted)",
+      "project_id": "17",
+      "parent_customer_id": "10",
+      "active": false
+    },
+    {
+      "customer": "Cedar Trail",
+      "project_name": "Reading Room",
+      "project_id": "21",
+      "parent_customer_id": "20",
+      "active": true
+    }
+  ]
+}

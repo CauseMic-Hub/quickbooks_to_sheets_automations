@@ -6,16 +6,16 @@ const PERIOD = /^\d{4}-\d{2}$/;
  * @param {string} customer
  * @param {string | null | undefined} project
  */
-export function retainerRowKey(period, customer, project) {
+function retainerRowKey(period, customer, project) {
   return `${period}::${customer}::${project ?? ''}`;
 }
 
 /**
  * Identity column for raw_time_entries under the retainers recipe.
  *
- * @param {import('../schemas/types.js').TimeEntry[]} entries
+ * @param {import('../../schemas/types.js').TimeEntry[]} entries
  */
-export function withTimeEntryRowKeys(entries) {
+function withTimeEntryRowKeys(entries) {
   return entries.map((entry) => ({
     ...entry,
     row_key: `${entry.source_system}::${entry.source_id}`,
@@ -28,12 +28,12 @@ export function withTimeEntryRowKeys(entries) {
  * Billable hours with no client_map row are flagged unmapped.
  *
  * @param {object} input
- * @param {import('../schemas/types.js').TimeEntry[]} input.entries
- * @param {import('../schemas/types.js').ProjectTerms[]} input.terms
+ * @param {import('../../schemas/types.js').TimeEntry[]} input.entries
+ * @param {import('../../schemas/types.js').ProjectTerms[]} input.terms
  * @param {string} input.period YYYY-MM
- * @returns {import('../schemas/types.js').RetainerUsage[]}
+ * @returns {import('../../schemas/types.js').RetainerUsage[]}
  */
-export function evaluateRetainers({ entries, terms, period }) {
+function evaluateRetainers({ entries, terms, period }) {
   if (!PERIOD.test(period)) {
     throw new Error(`period must be YYYY-MM, got ${period}`);
   }
@@ -48,7 +48,7 @@ export function evaluateRetainers({ entries, terms, period }) {
     used.set(key, (used.get(key) ?? 0) + entry.hours);
   }
 
-  /** @type {Map<string, import('../schemas/types.js').RetainerUsage>} */
+  /** @type {Map<string, import('../../schemas/types.js').RetainerUsage>} */
   const rows = new Map();
 
   for (const term of terms) {
@@ -56,8 +56,8 @@ export function evaluateRetainers({ entries, terms, period }) {
     if (rows.has(key)) {
       throw new Error(`Duplicate project terms: ${term.customer} / ${term.project}`);
     }
-    const hoursUsed = roundHours(used.get(key) ?? 0);
-    const hoursRemaining = roundHours(term.allotment_hours - hoursUsed);
+    const hoursUsed = roundRetainerHours(used.get(key) ?? 0);
+    const hoursRemaining = roundRetainerHours(term.allotment_hours - hoursUsed);
     rows.set(key, {
       row_key: key,
       period,
@@ -79,7 +79,7 @@ export function evaluateRetainers({ entries, terms, period }) {
       period,
       customer,
       project: project || null,
-      hours_used: roundHours(hours),
+      hours_used: roundRetainerHours(hours),
       hours_remaining: null,
       replenish_threshold: null,
       hold: false,
@@ -94,9 +94,9 @@ export function evaluateRetainers({ entries, terms, period }) {
  * Exceptions tab: threshold breaches, negative balances, and unmapped projects.
  * Held projects are absent because their flag is null.
  *
- * @param {import('../schemas/types.js').RetainerUsage[]} rows
+ * @param {import('../../schemas/types.js').RetainerUsage[]} rows
  */
-export function retainerExceptions(rows) {
+function retainerExceptions(rows) {
   return rows.filter((row) => row.flag != null);
 }
 
@@ -111,11 +111,20 @@ function flagFor(remaining, threshold) {
   return null;
 }
 
-function roundHours(value) {
+function roundRetainerHours(value) {
   return Math.round(value * 100) / 100;
 }
 
 function splitRowKey(key) {
   const [period, customer, project] = key.split('::');
   return [period, customer, project];
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    retainerRowKey,
+    withTimeEntryRowKeys,
+    evaluateRetainers,
+    retainerExceptions,
+  };
 }

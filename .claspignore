@@ -1,0 +1,4 @@
+# Tests and fixtures stay in git. clasp rootDir is src/apps-script.
+**/*.test.js
+**/fixtures/**
+package.json
