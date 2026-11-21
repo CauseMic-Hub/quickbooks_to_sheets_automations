@@ -110,6 +110,28 @@ describe('effective project id', () => {
     }), { id: '', mapping_source: 'confirmed_blank' });
   });
 
+  it('keeps an unreviewed suggestion out of the v2 id', () => {
+    const { reviewedProjectId } = require('../src/apps-script/shared/project-id-validation.js');
+    assert.deepEqual(reviewedProjectId({
+      confirmed: false,
+      confirmed_project_id: ' Manual ',
+      suggested_project_id: '11',
+      confidence: 'high',
+    }), { id: '', manual: true });
+    assert.deepEqual(reviewedProjectId({
+      confirmed: true,
+      confirmed_project_id: '',
+      suggested_project_id: '12',
+      confidence: 'low',
+    }), { id: '12', manual: false });
+    assert.deepEqual(reviewedProjectId({
+      confirmed: false,
+      confirmed_project_id: '',
+      suggested_project_id: '11',
+      confidence: 'high',
+    }), { id: '', manual: false });
+  });
+
   it('uses an unreviewed high suggestion and ignores a low one', () => {
     assert.deepEqual(effectiveProjectId({
       confirmed: false,

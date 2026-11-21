@@ -7,6 +7,7 @@ const HUB_WRITE_TAB_EXTRAS = [
   'retainer_entries',
   'project_id_validation',
   'project_id_validation_detail',
+  'forecast_migration_check',
 ];
 
 const HUB_WRITE_TAB_PATTERN = /^(raw_[a-z0-9_]+|qb_projects|qb_project_picklist|[a-z0-9_]+_exceptions|[a-z0-9_]+_status|alerts|_sync_log)$/;

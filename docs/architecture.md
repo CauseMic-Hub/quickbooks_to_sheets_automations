@@ -23,7 +23,7 @@ The `HUB_SPREADSHEET_ID` Script Property is the only spreadsheet the automations
 | `_sync_log` | `log.js` | append, shared by every recipe |
 | `client_map` | finance | read-only for automation |
 
-The cash flow forecast, its Retainers tab, and the per-client retainer workbooks are other files. Nothing in this repo writes to them. Parse them by header label. See [source-sheets.md](source-sheets.md).
+The cash flow forecast, its Retainers tab, and the per-client retainer workbooks are other files. Nothing in this repo edits them. The v2 migration may create a new test spreadsheet; see [platform.md](platform.md). Parse them by header label. See [source-sheets.md](source-sheets.md).
 
 A forecast row is one client plus one project. Prefer a `QB Project ID` column when it exists. Otherwise fuzzy-match on normalized client, project, month, and amount, and flag uncertain matches.
 

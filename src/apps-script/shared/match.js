@@ -34,6 +34,7 @@ function monthOf(iso) {
 function forecastIdentities(cells) {
   const grouped = new Map();
   for (const cell of cells || []) {
+    if (cell.manual === true) continue;
     const id = cell.qb_project_id || '';
     const key = `${cell.client}\u001f${cell.project}\u001f${id}`;
     if (!grouped.has(key)) {

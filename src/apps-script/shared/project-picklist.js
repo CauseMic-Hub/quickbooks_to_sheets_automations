@@ -46,6 +46,29 @@ function _comparePicklistText(left, right) {
  *
  * @param {object[]} projects
  */
+function qbManualLabel() {
+  if (typeof QB_PROJECT_MANUAL_LABEL === 'string' && QB_PROJECT_MANUAL_LABEL) {
+    return QB_PROJECT_MANUAL_LABEL;
+  }
+  if (typeof module !== 'undefined') {
+    return require('../config.js').QB_PROJECT_MANUAL_LABEL;
+  }
+  throw new Error('QB_PROJECT_MANUAL_LABEL is not set');
+}
+
+function isManualProjectLabel(value) {
+  const text = String(value == null ? '' : value).trim().toLowerCase();
+  return text !== '' && text === qbManualLabel().trim().toLowerCase();
+}
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isManualProjectId(value) {
+  return Boolean(value && typeof value === 'object' && value.manual === true);
+}
+
 function qbProjectPicklistRows(projects) {
   const rows = [];
   for (const project of projects || []) {
@@ -66,7 +89,12 @@ function qbProjectPicklistRows(projects) {
     if (byName) return byName;
     return _comparePicklistText(a.project_id, b.project_id);
   });
-  return rows;
+  return [{
+    label: qbManualLabel(),
+    project_id: 'manual',
+    customer: '',
+    project_name: '',
+  }].concat(rows);
 }
 
 /**
@@ -75,10 +103,11 @@ function qbProjectPicklistRows(projects) {
  * Text that trims to digits stays those digits.
  * Text ending in `(digits)` uses those digits, including a picklist label
  * whose project name itself contains parentheses.
+ * The Manual label returns { manual: true }, which is not an id and is not null.
  * Anything else, including blank, is null.
  *
  * @param {unknown} value
- * @returns {string | null}
+ * @returns {string | { manual: true } | null}
  */
 function parseQbProjectIdCell(value) {
   if (typeof value === 'number') {
@@ -88,6 +117,7 @@ function parseQbProjectIdCell(value) {
   if (value == null || typeof value === 'boolean') return null;
   const text = String(value).trim();
   if (text === '') return null;
+  if (isManualProjectLabel(text)) return { manual: true };
   if (/^\d+$/.test(text)) return text;
   const wrapped = text.match(/\((\d+)\)$/);
   if (wrapped) return wrapped[1];
@@ -169,6 +199,9 @@ if (typeof module !== 'undefined') {
     QB_PROJECT_PICKLIST_HEADERS,
     qbProjectPicklistLabel,
     qbProjectPicklistRows,
+    qbManualLabel,
+    isManualProjectLabel,
+    isManualProjectId,
     parseQbProjectIdCell,
     projectNotInForecastAlerts,
   };

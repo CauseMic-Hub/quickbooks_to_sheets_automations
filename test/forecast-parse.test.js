@@ -87,6 +87,24 @@ describe('legacy and v2 cash flow', () => {
     assert.equal(v2Parsed.unparsed_project_id, 0);
   });
 
+  it('keeps a completed-band row only when includeBlankClient is set', () => {
+    const grid = [
+      ['', '', '', '', '', '', '', 2026],
+      ['Client', 'Project', 'Contract Status', 'Contract Type', 'Total Contract Value', 'Payment Terms', 'Notes', 'January'],
+      ['Harbor Clinic', 'Annual Plan', 'Signed', 'Retainer', 24000, 'Net 30', '', 10],
+      ['TOTAL', ''],
+      ['Client', 'Completed Projects'],
+      ['', 'Old Annex', '', '', '', '', '', 25],
+    ];
+    assert.equal(parseLegacyCashFlow(grid).cells.length, 1);
+    const carried = parseLegacyCashFlow(grid, { includeBlankClient: true });
+    assert.deepEqual(carried.cells.map((cell) => [cell.client, cell.project, cell.expected_amount]), [
+      ['Harbor Clinic', 'Annual Plan', 10],
+      ['', 'Old Annex', 25],
+    ]);
+    assert.equal(carried.projects[1].blank_client, true);
+  });
+
   it('reads a numeric id, a digit string, and a picklist label, and counts other text', () => {
     const january = sheetsDateSerial('2026-01-01');
     const parsed = parseV2CashFlow([
@@ -101,6 +119,19 @@ describe('legacy and v2 cash flow', () => {
     assert.equal(parsed.cells.find((cell) => cell.project === 'Plan (phase)').qb_project_id, '43');
     assert.equal(parsed.cells.find((cell) => cell.project === 'Annex').qb_project_id, null);
     assert.equal(parsed.unparsed_project_id, 1);
+  });
+
+  it('treats the Manual label as parsed and not an id', () => {
+    const january = sheetsDateSerial('2026-01-01');
+    const parsed = parseV2CashFlow([
+      ['Client', 'Project', 'QB Project ID', january],
+      ['North Clinic', 'Advisory', 'Manual (no QuickBooks project)', 40],
+    ]);
+    assert.equal(parsed.projects[0].manual, true);
+    assert.equal(parsed.projects[0].qb_project_id, '');
+    assert.equal(parsed.cells[0].manual, true);
+    assert.equal(parsed.cells[0].qb_project_id, null);
+    assert.equal(parsed.unparsed_project_id, 0);
   });
 });
 

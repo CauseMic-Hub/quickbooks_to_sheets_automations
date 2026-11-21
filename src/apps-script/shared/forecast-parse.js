@@ -61,12 +61,16 @@ function parseProjectIdCell(value) {
  * @param {number} column
  */
 function takeProjectId(row, column) {
-  if (column < 0) return { id: '', unparsed: false };
+  if (column < 0) return { id: '', manual: false, unparsed: false };
   const raw = row == null ? undefined : row[column];
   const parsed = parseProjectIdCell(raw);
-  if (parsed != null) return { id: parsed, unparsed: false };
+  const manual = _projectPicklist
+    ? _projectPicklist.isManualProjectId(parsed)
+    : isManualProjectId(parsed);
+  if (manual) return { id: '', manual: true, unparsed: false };
+  if (parsed != null && typeof parsed !== 'object') return { id: parsed, manual: false, unparsed: false };
   const blank = raw == null || (typeof raw === 'string' && raw.trim() === '');
-  return { id: '', unparsed: !blank };
+  return { id: '', manual: false, unparsed: !blank };
 }
 
 function blankToNull(value) {
@@ -77,7 +81,8 @@ function blankToNull(value) {
  * @param {unknown[][]} rows
  * @param {'cash_flow' | 'retainers'} source
  */
-function projectBody(rows, source) {
+function projectBody(rows, source, options) {
+  const includeBlankClient = source === 'cash_flow' && Boolean(options && options.includeBlankClient);
   const api = parseApi();
   const headerAt = api.findHeaderRow(rows, 'Client');
   const header = rows[headerAt] || [];
@@ -88,16 +93,23 @@ function projectBody(rows, source) {
   }
   /** @type {unknown[][]} */
   const body = [];
+  let inCompleted = false;
   for (let index = headerAt + 1; index < rows.length; index += 1) {
     const row = rows[index] || [];
     const client = cellAt(row, clientColumn);
     const project = cellAt(row, projectColumn);
-    if (!client && !project) continue;
-    if (client.toLowerCase() === 'client') continue;
-    if (source === 'cash_flow' && CASH_STOP.has(client.toLowerCase())) break;
+    if (client.toLowerCase() === 'client') {
+      inCompleted = true;
+      continue;
+    }
+    if (source === 'cash_flow' && CASH_STOP.has(client.toLowerCase())) {
+      if (!includeBlankClient || inCompleted) break;
+      continue;
+    }
     if (source === 'retainers' && client.toLowerCase().startsWith('total')) continue;
-    if (!client) continue;
-    body.push({ row, sourceRow: index + 1 });
+    if (!client && !project) continue;
+    if (!client && !(includeBlankClient && inCompleted)) continue;
+    body.push({ row, sourceRow: index + 1, blankClient: client === '' });
   }
   return { headerAt, header, clientColumn, projectColumn, body };
 }
@@ -148,8 +160,20 @@ function amountAt(row, column) {
  * @param {unknown[][]} rows
  * @param {{ column: number, month: string }[]} months
  */
-function parseCashGrid(rows, months) {
-  const table = projectBody(rows, 'cash_flow');
+function legacyCashFlowLayout(rows, options) {
+  const table = projectBody(rows, 'cash_flow', options);
+  return {
+    headerAt: table.headerAt,
+    header: table.header,
+    clientColumn: table.clientColumn,
+    projectColumn: table.projectColumn,
+    body: table.body,
+    months: legacyMonthColumns(rows, table.headerAt, table.header),
+  };
+}
+
+function parseCashGrid(rows, months, supplied) {
+  const table = supplied || projectBody(rows, 'cash_flow');
   const idColumn = headerIndex(table.header, 'QB Project ID');
   const statusColumn = headerIndex(table.header, 'Contract Status');
   const typeColumn = headerIndex(table.header, 'Contract Type');
@@ -168,7 +192,14 @@ function parseCashGrid(rows, months) {
     const taken = takeProjectId(row, idColumn);
     if (taken.unparsed) unparsedProjectId += 1;
     const qbProjectId = taken.id;
-    projects.push({ client, project, qb_project_id: qbProjectId });
+    projects.push({
+      client,
+      project,
+      qb_project_id: qbProjectId,
+      manual: taken.manual === true,
+      source_row: entry.sourceRow,
+      blank_client: entry.blankClient === true,
+    });
     if (!project) continue;
     for (const month of months) {
       const expected = amountAt(row, month.column);
@@ -176,6 +207,7 @@ function parseCashGrid(rows, months) {
       cells.push({
         client,
         project,
+        manual: taken.manual === true,
         qb_project_id: blankToNull(qbProjectId),
         contract_status: blankToNull(cellAt(row, statusColumn)),
         contract_type: cellAt(row, typeColumn),
@@ -191,14 +223,14 @@ function parseCashGrid(rows, months) {
   return { projects, cells, unparsed_project_id: unparsedProjectId };
 }
 
-function parseLegacyCashFlow(rows) {
-  const table = projectBody(rows, 'cash_flow');
-  return parseCashGrid(rows, legacyMonthColumns(rows, table.headerAt, table.header));
+function parseLegacyCashFlow(rows, options) {
+  const layout = legacyCashFlowLayout(rows, options);
+  return parseCashGrid(rows, layout.months, layout);
 }
 
 function parseV2CashFlow(rows) {
   const table = projectBody(rows, 'cash_flow');
-  return parseCashGrid(rows, dateMonthColumns(table.header));
+  return parseCashGrid(rows, dateMonthColumns(table.header), table);
 }
 
 function numberOrNull(row, column) {
@@ -238,7 +270,7 @@ function parseRetainerGrid(rows, months) {
     const taken = takeProjectId(row, idColumn);
     if (taken.unparsed) unparsedProjectId += 1;
     const qbProjectId = taken.id;
-    projects.push({ client, project, qb_project_id: qbProjectId });
+    projects.push({ client, project, qb_project_id: qbProjectId, manual: taken.manual === true });
     retainers.push({
       client,
       project,
@@ -281,6 +313,7 @@ function parseV2Retainers(rows) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    legacyCashFlowLayout,
     parseLegacyCashFlow,
     parseV2CashFlow,
     parseLegacyRetainers,

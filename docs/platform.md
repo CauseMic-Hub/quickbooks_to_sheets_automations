@@ -137,10 +137,11 @@ The hub spreadsheet shows **QBO Sync**:
 4. Suggest project IDs (`runProjectIdSuggestions` in `tools/project-ids.js`)
 5. Validate project IDs (`runProjectIdValidation` in `tools/project-id-validation.js`)
 6. Run cash flow sync (`runCashflowSync` in `recipes/cashflow.js`)
-7. Install monthly triggers
-8. Remove triggers
-9. Developer → Inspect invoice project (`devInspectInvoiceProject` in `tools/dev.js`)
-10. Developer → Export sample snapshots (`devExportSnapshots` in `tools/dev.js`)
+7. Forecast v2 → Preview v2 migration (sample), Create v2 test copy (sample), Preview v2 migration, Create v2 test copy (`tools/forecast-v2.js`)
+8. Install monthly triggers
+9. Remove triggers
+10. Developer → Inspect invoice project (`devInspectInvoiceProject` in `tools/dev.js`)
+11. Developer → Export sample snapshots (`devExportSnapshots` in `tools/dev.js`)
 
 `installTriggers()` deletes any existing trigger for each handler it owns, then creates one. Running it again still leaves exactly one trigger per function. It installs:
 
@@ -149,9 +150,11 @@ The hub spreadsheet shows **QBO Sync**:
 
 `removeTriggers()` deletes those triggers and any leftover retainer, project-id, or installable `onOpen` trigger from the earlier installer.
 
-**Refresh QuickBooks projects** asks QuickBooks for every project, including inactive ones, and writes `qb_projects` and `qb_project_picklist` on the hub. The picklist is active projects only, sorted by customer then project name. The run is logged on `_sync_log`. Suggest project IDs calls that refresh first, then reads both forecast tabs through `readSnapshot` and writes `project_id_suggestions`. Before that replace, it reads the existing suggestion tab and copies `confirmed` and `confirmed_project_id` onto rows with the same `row_key`. Rows whose key is gone are dropped, and the count is the `dropped_confirmations` note on `_sync_log`.
+**Refresh QuickBooks projects** asks QuickBooks for every project, including inactive ones, and writes `qb_projects` and `qb_project_picklist` on the hub. The picklist starts with `Manual (no QuickBooks project)`, then active projects sorted by customer then project name. The run is logged on `_sync_log`. Suggest project IDs calls that refresh first, then reads both forecast tabs through `readSnapshot` and writes `project_id_suggestions`. Before that replace, it reads the existing suggestion tab and copies `confirmed` and `confirmed_project_id` onto rows with the same `row_key`. Rows whose key is gone are dropped, and the count is the `dropped_confirmations` note on `_sync_log`.
 
 Validate project IDs reads hub `qb_projects` and `project_id_suggestions`, the legacy workbook in `LEGACY_FORECAST_SPREADSHEET_ID`, and QuickBooks payments from 2022-10-01 through the last closed month. It writes `project_id_validation` and `project_id_validation_detail` on the hub. It does not write `project_id_suggestions` or any forecast workbook. Cash is the payment line applied to an invoice. Credit memos, refunds, and journal entries are ignored, and a $0 invoice is skipped. A run that runs out of time stores `PROJECT_ID_VALIDATION_STATE_*` and writes nothing to those two tabs. Run the menu item again to continue. The properties are removed when the tabs are written.
+
+**Forecast v2** reads the legacy workbook and the hub tabs `project_id_suggestions`, `qb_projects`, and `forecast_status`. It does not run Suggest project IDs. Preview writes only `forecast_migration_check` on the hub. Create does that and also makes a new spreadsheet in the hub's Drive folder, then stores the id in `V2_TEST_FORECAST_ID`. Each create makes a new file. Sharing is left as Drive creates it. The sample menu items read `SAMPLE_LEGACY_FORECAST_ID`. The other two read `LEGACY_FORECAST_SPREADSHEET_ID`. Neither changes `FORECAST_SPREADSHEET_ID`.
 
 Cash flow sync reads QuickBooks and the v2 forecast, then writes `raw_invoices`, `raw_payments`, `raw_cash`, `forecast_status`, `raw_forecast`, `forecast_exceptions`, and `alerts` on the hub. An active project created within `CONFIG.newProjectWindowDays` (60) whose id is on no v2 forecast row becomes one `project_not_in_forecast` warning. **Install monthly triggers** is what puts the 11th at 6:00 Pacific, and the daily project refresh at 5:00 Pacific, onto the live script. Run it again after a push if a trigger is already installed.
 
@@ -161,13 +164,14 @@ Cash flow sync reads QuickBooks and the v2 forecast, then writes `raw_invoices`,
 
 | Property | Required | Use |
 | --- | --- | --- |
-| `HUB_SPREADSHEET_ID` | yes | Only spreadsheet the script writes |
+| `HUB_SPREADSHEET_ID` | yes | Hub spreadsheet. The script also creates a new v2 test file from Forecast v2 → Create |
 | `FORECAST_SPREADSHEET_ID` | for forecast reads | Read-only v2 workbook |
-| `LEGACY_FORECAST_SPREADSHEET_ID` | for Validate project IDs | Read-only pre-2026 workbook, history from Oct 2022. Not a `SAMPLE_*` property |
+| `LEGACY_FORECAST_SPREADSHEET_ID` | for Validate project IDs and the real v2 migration | Read-only pre-2026 workbook, history from Oct 2022. Not a `SAMPLE_*` property |
 | `QBO_CLIENT_ID` | yes | Intuit app |
 | `QBO_CLIENT_SECRET` | yes | Intuit app |
 | `QBO_REALM_ID` | set by the callback | Company id from `realmId` |
 | `QBO_ENV` | no | `production` (default) or `sandbox` |
-| `SAMPLE_LEGACY_FORECAST_ID` | for health checks | First sample workbook |
+| `SAMPLE_LEGACY_FORECAST_ID` | for health checks and the sample migration | First sample workbook. Read-only |
+| `V2_TEST_FORECAST_ID` | set by Create v2 test copy | Id of the newest test spreadsheet. Not the live forecast |
 | `SAMPLE_V2_FORECAST_ID` | for health checks | Second sample workbook |
 | `SLACK_WEBHOOK_URL` | no | Reserved for the notify placeholder |

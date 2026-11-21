@@ -157,11 +157,13 @@ describe('sheet write plan', () => {
       'retainer_entries',
       'project_id_validation',
       'project_id_validation_detail',
+      'forecast_migration_check',
     ]) {
       assert.equal(sheetWrite.assertHubWriteTab(tab), tab);
     }
     assert.ok(sheetWrite.HUB_WRITE_TAB_EXTRAS.includes('project_id_validation'));
     assert.ok(sheetWrite.HUB_WRITE_TAB_EXTRAS.includes('project_id_validation_detail'));
+    assert.ok(sheetWrite.HUB_WRITE_TAB_EXTRAS.includes('forecast_migration_check'));
     assert.throws(() => sheetWrite.assertHubWriteTab('client_map'), /Refusing to write hub tab/);
     assert.throws(() => sheetWrite.assertHubWriteTab('Cash Flow Forecast'), /Refusing to write hub tab/);
   });

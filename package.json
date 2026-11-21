@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test src/schemas scripts",
+    "test": "node --test test/*.js src/schemas/*.js scripts/*.test.js",
     "validate": "node scripts/validate-recipes.js"
   }
 }

@@ -45,9 +45,11 @@ Business context for agents is in [AGENTS.md](AGENTS.md). Sheet layouts are in [
 
 The forecast workbook stays read-only. These steps are done once, by hand, in the v2 forecast. Do them after **QBO Sync → Refresh QuickBooks projects** has written the hub tab, and after **QBO Sync → Install monthly triggers** so the list refreshes daily at 5:00 Pacific.
 
-1. In the v2 forecast, add a hidden tab `qb_projects_picklist` whose A1 is `=IMPORTRANGE("<HUB_SPREADSHEET_ID>", "qb_project_picklist!A:B")`, and allow access once. `<HUB_SPREADSHEET_ID>` is the hub id from Script Properties.
-2. On the Cash Flow Forecast tab, and again on the Retainers tab, select the QB Project ID column below the header. Data validation → Dropdown (from a range) → `qb_projects_picklist!A2:A`. Set "If the data is invalid" to **Show a warning**, not **Reject**, so existing numeric ids stay valid.
-3. Existing rows can keep their numeric ids. No conversion is needed.
+1. Run **QBO Sync → Refresh QuickBooks projects** so `qb_project_picklist` includes the fixed first row `Manual (no QuickBooks project)` and then the active projects.
+2. In the v2 forecast, add a hidden tab `qb_projects_picklist` whose A1 is `=IMPORTRANGE("<HUB_SPREADSHEET_ID>", "qb_project_picklist!A:B")`, and allow access once. `<HUB_SPREADSHEET_ID>` is the hub id from Script Properties. Create v2 test copy does this itself.
+3. On the Cash Flow Forecast tab, select the QB Project ID column below the header. Data validation → Dropdown (from a range) → `qb_projects_picklist!A2:A`. Set "If the data is invalid" to **Show a warning**, not **Reject**, so an inactive id or a plain number stays in the cell. Create v2 test copy does this itself.
+4. Choose **Manual (no QuickBooks project)** when the row is not a QuickBooks project. Those rows are left out of invoice matching. A typed `manual` in `project_id_suggestions` column `confirmed_project_id` is the same choice.
+5. Existing rows can keep their numeric ids. No conversion is needed.
 
 ## Dev loop
 
@@ -96,7 +98,7 @@ archive/n8n/              retired n8n Cloud workflows and scripts
 ## Conventions
 
 - Adapters emit canonical records. Transforms do not know about QuickBooks field names. Operating or Bonsai can replace a source in January by adding an adapter beside `qbo.js`.
-- Writes go to the hub only, on `raw_*`, `qb_projects`, `qb_project_picklist`, `*_exceptions`, `*_status`, `alerts`, and `_sync_log`. `client_map` is read-only. The forecast workbook, its Retainers tab, and the per-client retainer workbooks are never written.
+- Writes go to the hub, on `raw_*`, `qb_projects`, `qb_project_picklist`, `*_exceptions`, `*_status`, `alerts`, `_sync_log`, and `forecast_migration_check`. `client_map` is read-only. The live forecast, the legacy forecast, and the per-client retainer workbooks are never edited. **Forecast v2 → Create v2 test copy** is the exception: it creates a new spreadsheet and saves the id in `V2_TEST_FORECAST_ID`.
 - A forecast row is one client plus one project. Invoice numbers are not a row key. Parse sheets by header label (`src/apps-script/shared/sheet-parse.js`).
 - Alert rows are written to the hub `alerts` tab. Slack delivery comes later and stays swappable.
 - No secrets in code or in git. Script Properties only.

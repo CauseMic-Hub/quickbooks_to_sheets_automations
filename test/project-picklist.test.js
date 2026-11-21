@@ -22,16 +22,18 @@ describe('qb project picklist label', () => {
     );
   });
 
-  it('lists active projects only, sorted by customer then project name', () => {
+  it('puts Manual first, then active projects sorted by customer and name', () => {
     const rows = qbProjectPicklistRows([
       { customer: 'cedar museum', project_name: 'Zebra', source_id: '3', active: true },
       { customer: 'Cedar Museum', project_name: 'atrium', source_id: '2', active: true },
       { customer: 'North Clinic', project_name: 'Plan (2)', source_id: '9', active: true },
       { customer: 'North Clinic', project_name: 'Website (deleted)', source_id: '8', active: false },
     ]);
-    assert.deepEqual(rows.map((row) => row.project_id), ['2', '3', '9']);
-    assert.equal(rows[0].label, 'Cedar Museum \u2014 atrium (2)');
-    assert.equal(rows[2].label, 'North Clinic \u2014 Plan (2) (9)');
+    assert.deepEqual(rows.map((row) => row.project_id), ['manual', '2', '3', '9']);
+    assert.equal(rows[0].label, 'Manual (no QuickBooks project)');
+    assert.equal(rows[0].customer, '');
+    assert.equal(rows[1].label, 'Cedar Museum \u2014 atrium (2)');
+    assert.equal(rows[3].label, 'North Clinic \u2014 Plan (2) (9)');
     assert.equal(rows.some((row) => String(row.project_name).includes('(deleted)')), false);
   });
 });
@@ -54,7 +56,9 @@ describe('parseQbProjectIdCell', () => {
     assert.equal(parseQbProjectIdCell('  (42) '), '42');
   });
 
-  it('returns null for blank and for other text', () => {
+  it('returns a manual sentinel for the Manual label and null for other text', () => {
+    assert.deepEqual(parseQbProjectIdCell('Manual (no QuickBooks project)'), { manual: true });
+    assert.deepEqual(parseQbProjectIdCell('  manual (no quickbooks project) '), { manual: true });
     assert.equal(parseQbProjectIdCell(null), null);
     assert.equal(parseQbProjectIdCell(undefined), null);
     assert.equal(parseQbProjectIdCell(''), null);

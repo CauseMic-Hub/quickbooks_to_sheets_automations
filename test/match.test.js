@@ -225,6 +225,36 @@ test('the closed month is the previous calendar month', () => {
   assert.equal(previousCalendarMonth('2026-01-02').start, '2025-12-01');
 });
 
+test('a manual forecast row is excluded from id, name, and fuzzy matching', () => {
+  const rows = buildForecastExceptions({
+    invoices: [invoice({
+      customer: 'Harbor Clinic',
+      project: 'Website',
+      project_id: '11',
+      status: 'open',
+      due_date: '2026-09-02',
+      total: 1000,
+    })],
+    payments: [],
+    cells: [{
+      ...cell('Harbor Clinic', 'Website', '2026-09', 1000, '11'),
+      manual: true,
+    }],
+    clientMap: [{
+      qbo_customer: 'Harbor Clinic',
+      qbo_project: 'Website',
+      forecast_client: 'Harbor Clinic',
+      forecast_project: 'Website',
+    }],
+    window,
+    tolerance: 1,
+  });
+  const missing = rows.find((row) => row.exception_type === 'missing_from_forecast');
+  assert.ok(missing);
+  assert.equal(missing.match_method, '');
+  assert.equal(missing.confidence, 'low');
+});
+
 test('forecast hub rows keep the source row and a stable key', () => {
   const [row] = forecastHubRows([cell('Harbor Clinic', 'Website', '2026-09', 10, '11')]);
   assert.equal(row.row_key, 'harbor clinic|website|2026-09');

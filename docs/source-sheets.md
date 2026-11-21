@@ -4,7 +4,7 @@ Parse every sheet by **label**, never by a fixed row number. Titles, the "Last U
 
 `fixtures/live/` holds private snapshots of the legacy and v2 forecast workbooks (`legacy.json`, `v2.json`). Do not commit them. Export them from **QBO Sync → Developer → Export sample snapshots**. `scripts/pull-samples.js` is an optional alternative.
 
-The live forecast workbook (`FORECAST_SPREADSHEET_ID`) is the v2 layout. The legacy workbook is read only by the migration. Both stay **read-only**. The only write target is the hub.
+The live forecast workbook (`FORECAST_SPREADSHEET_ID`) is the v2 layout. The legacy workbook (`LEGACY_FORECAST_SPREADSHEET_ID`) is read by the migration and by Validate project IDs. Both stay **read-only**. The migration's Create step is the one exception: it creates a new spreadsheet and does not edit either of those files. Every other write goes to the hub.
 
 Ignore scratch tabs such as `Sheet7`.
 
@@ -91,9 +91,12 @@ Every other header that is a real date is a month. The value is the first of tha
 - A finite number, stored as its integer. `42.9` becomes `42`.
 - Text that trims to digits only. Those digits are kept, including a leading zero.
 - Text that ends in `(digits)`, including the hub picklist label `Customer — Project (id)`. A project name may itself contain parentheses. The id is the last parentheses.
+- The Manual label `Manual (no QuickBooks project)` returns `{ manual: true }`. That is not an id. The row is excluded from id, name, and fuzzy matching, and it is not counted as `unparsed_project_id`.
 - Anything else is null. Non-blank text that does not parse is counted on `_sync_log` as `unparsed_project_id` and the row is matched by name, the same as a blank id.
 
 The suggestion run does not check the confirmed box even when this id is present.
+
+The migration workbook is a new file, not this live workbook. Its tabs, in order, are `README`, `Cash Flow Forecast`, `Summary`, `Legend`, `Retainers (legacy, not migrated)`, hidden `qb_status`, and hidden `qb_projects_picklist`. Month headers on Cash Flow Forecast and Summary are real first-of-month dates formatted `mmm yyyy`, from 2026-01 through the last legacy month. `qb_status` is `=IMPORTRANGE(<hub id>, "forecast_status!A:F")`. `qb_projects_picklist` is `=IMPORTRANGE(<hub id>, "qb_project_picklist!A:B")`. The QB Project ID dropdown reads `qb_projects_picklist!A2:A` and warns instead of rejecting. Paid, overdue, and invoiced colors use `INDIRECT` against `qb_status` because a conditional-format formula cannot read another tab directly. Pending Signature colors amount cells whose Contract Status is Pending Signature. Other legend colors are copied fills.
 
 Other legacy labels (`Contract Status`, `Contract Type`, `Rate`, `Total Paid`, and the rest) are read by header text when the column exists, and left null when it does not.
 

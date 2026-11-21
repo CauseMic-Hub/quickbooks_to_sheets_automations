@@ -142,6 +142,27 @@ function accumulatePaymentCash(state, lines) {
  *
  * @param {object} row
  */
+/**
+ * Id the v2 forecast may write. Reviewed rows only.
+ * A typed confirmed_project_id wins, including the token `manual`.
+ * Else a ticked confirmed uses suggested_project_id.
+ * Else no id. An unticked high-confidence suggestion stays blank.
+ * effectiveProjectId is the wider validation rule and is not used here.
+ *
+ * @param {object} row
+ * @returns {{ id: string, manual: boolean }}
+ */
+function reviewedProjectId(row) {
+  const confirmedId = cleanId(row && row.confirmed_project_id);
+  if (confirmedId.toLowerCase() === 'manual') return { id: '', manual: true };
+  if (confirmedId) return { id: confirmedId, manual: false };
+  const suggestedId = cleanId(row && row.suggested_project_id);
+  if (_confirmed(row && row.confirmed) && suggestedId) {
+    return { id: suggestedId, manual: false };
+  }
+  return { id: '', manual: false };
+}
+
 function effectiveProjectId(row) {
   const confirmedId = cleanId(row && row.confirmed_project_id);
   const suggestedId = cleanId(row && row.suggested_project_id);
@@ -768,6 +789,7 @@ if (typeof module !== 'undefined') {
     monthEndIso,
     accumulatePaymentCash,
     effectiveProjectId,
+    reviewedProjectId,
     extractYearTokens,
     scoreCashSeries,
     buildProjectIdValidation,

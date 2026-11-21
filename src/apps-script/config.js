@@ -2,8 +2,12 @@
  * Run settings. Spreadsheet and QuickBooks ids are Script Properties.
  * Do not hardcode them here.
  */
+// First row of qb_project_picklist. A forecast cell with this label is not a QuickBooks project.
+var QB_PROJECT_MANUAL_LABEL = 'Manual (no QuickBooks project)';
+
 var CONFIG = {
   timezone: 'America/Los_Angeles',
+  qbProjectManualLabel: QB_PROJECT_MANUAL_LABEL,
   forecastLayout: 'v2',
   lookback: { unit: 'months', count: 1 },
   amountTolerance: 1,
@@ -46,6 +50,7 @@ var CONFIG = {
     forecast: 'raw_forecast',
     forecastExceptions: 'forecast_exceptions',
     forecastStatus: 'forecast_status',
+    forecastMigrationCheck: 'forecast_migration_check',
     cashFlowStatus: 'cash_flow_status',
     timeMonthly: 'raw_time_monthly',
     retainerStatus: 'retainer_status',
@@ -103,6 +108,12 @@ function _optionalScriptProperty(name) {
   var value = PropertiesService.getScriptProperties().getProperty(name);
   if (value == null) return '';
   return String(value).trim();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    QB_PROJECT_MANUAL_LABEL: QB_PROJECT_MANUAL_LABEL,
+  };
 }
 
 function _spreadsheetProperty(name) {

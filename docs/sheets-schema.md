@@ -2,7 +2,7 @@
 
 Adopted contract for the cash flow sync. v2 is the forecast the sync reads (`CONFIG.forecastLayout` is `v2`). The legacy workbook is only for the migration and for `runProjectIdValidation`. Part 1 (`qb_projects`, `project_id_suggestions`) and Part 2 (`runCashflowSync`, including `forecast_status`) are built. `project_id_validation` compares the reviewed ids to legacy forecast history.
 
-The forecast workbook stays read-only. Every write below is a machine-owned hub tab. `client_map` is human-maintained and read-only. `Sheet7` is ignored. The Retainers tab is out of scope for the cash flow sync.
+The live forecast workbook stays read-only. The v2 migration may create one new spreadsheet per run (`Cash Flow Forecast v2 — TEST <date>`) and store its id in `V2_TEST_FORECAST_ID`. It does not edit the legacy workbook, `FORECAST_SPREADSHEET_ID`, or an existing v2 file. Every other write below is a machine-owned hub tab. `client_map` is human-maintained and read-only. `Sheet7` is ignored. The Retainers tab is out of scope for the cash flow sync.
 
 The retainer section is still the last section. It adds columns E–J on `client_map`. Cash flow still reads only columns A–D.
 
@@ -11,11 +11,11 @@ The retainer section is still the last section. It adds columns E–J on `client
 ## Adopted decisions
 
 1. **Config file.** The recipe id is `recipe-cashflow-sync`. `scripts/validate-recipes.js` requires the file name to be the id without the `recipe-` prefix, so the config file is `recipes/cashflow-sync.json`. `recipes/cash-flow.json` is the same use case under the old id and will be removed when this recipe is added, so the two configs do not diverge.
-2. **Tab names.** Machine-owned forecast tabs are `raw_forecast`, `forecast_exceptions`, `forecast_status`, and `project_id_suggestions`. Every other `*forecast*` write is rejected, as is any write to `client_map` or to the forecast workbook.
+2. **Tab names.** Machine-owned forecast tabs are `raw_forecast`, `forecast_exceptions`, `forecast_status`, `project_id_suggestions`, and `forecast_migration_check`. Every other `*forecast*` write is rejected, as is any write to `client_map` or to an existing forecast workbook. `forecast_migration_check` is written by the v2 migration tool, not by a recipe.
 3. **One key column, two write modes.** Every raw and exception row carries `row_key`. The recipe default is `replace`. `raw_cash` is the exception: `upsert` on `row_key`, and `row_key` is `as_of`. The schema gains `write.upsert_tabs: ["raw_cash"]`.
 4. **Amount check is the month total.** A forecast cell is the expected cash for one client, one project, and one month. Several invoices often share that cell. `amount_mismatch` compares the sum of high-confidence invoice totals for that project and cash month with the cell. Default tolerance is **$1.00** absolute (`match.amount_tolerance` on the recipe). One mismatch row per project-month. Individual invoices still appear on `paid_this_period` and `overdue`.
 5. **Low confidence is a review row.** `project_id` and exact normalized `name` matches are `high`. `fuzzy` is always `low`. A low-confidence candidate is stored on the exception so a person can see it, and it is not used for the amount check.
-6. **Completed-project rows with a blank Client are skipped.** In the sample, the second header (column A `Client`, column B `Completed Projects`) is followed by project rows whose Client cell is empty. The parser does not copy a client down across that header. Those rows are counted as `skipped_blank_client` on the run log and are omitted from `raw_forecast`. Confirm this matches the live sheet before we rely on name matching for completed work.
+6. **Completed-project rows with a blank Client are skipped by the sync.** In the sample, the second header (column A `Client`, column B `Completed Projects`) is followed by project rows whose Client cell is empty. The parser does not copy a client down across that header. Those rows are omitted from `raw_forecast`. `parseLegacyCashFlow(rows, { includeBlankClient: true })` is the one caller that keeps them. The v2 migration sets that option so a blank-Client row with an amount in a carried month (from 2026-01) stays on the new grid and the month totals still match. The sync leaves the option off. The migration does not infer a client.
 7. **Alerts stay on the hub.** `overdue`, `missing_from_forecast`, `amount_mismatch`, and `project_not_in_forecast` are written through `alerts.js`. `paid_this_period` is not. `project_not_in_forecast` is a warning for an active QuickBooks project created within `CONFIG.newProjectWindowDays` (60) whose id is on no v2 forecast row. `lib-notify` is not called. `lib-alerts` dedupes on recipe + alert type + customer + project + period, and it keeps a row whose status is anything other than `new`. The exceptions tab is one row per invoice (or per project-month for amount mismatches). The alert message lists document numbers when several invoices share a key.
 
 Schedule: day 11 at 06:00 `America/Los_Angeles` (`CONFIG.schedules.cashFlow`), plus the menu. Lookback is 1 month. The closed month is the previous calendar month in that timezone. A run on 11 Oct 2026 uses September 2026, `as_of` `2026-09-30`.
@@ -86,7 +86,7 @@ Built. One row per QuickBooks project, including inactive projects. `refreshQbPr
 
 ### `qb_project_picklist` — replace
 
-Built. Active projects only, sorted by customer then project name, case-insensitive. `refreshQbProjects` writes this tab in the same run as `qb_projects`. The v2 forecast imports columns A and B. It does not write this tab.
+Built. The first data row is always `Manual (no QuickBooks project)`, from `QB_PROJECT_MANUAL_LABEL` in `config.js`. Its `project_id` is the token `manual`. Active projects follow, sorted by customer then project name, case-insensitive. `refreshQbProjects` writes this tab in the same run as `qb_projects`. The v2 forecast imports columns A and B. It does not write this tab.
 
 | Column | Letter | Value |
 | --- | --- | --- |
@@ -112,9 +112,20 @@ Built. One row per forecast client and project. `confirmed` is a checkbox and is
 | `confidence` | H | `high`, `low`, or blank |
 | `reason` | I | `no match` when nothing clears the threshold |
 | `confirmed` | J | Checkbox. False for new rows; carried forward by `row_key` for existing rows |
-| `confirmed_project_id` | K | A person can type an id. Carried forward by `row_key`. Blank on a new row |
+| `confirmed_project_id` | K | A person can type an id. The token `manual` (any case, trimmed) marks the row manual. Carried forward by `row_key`. Blank on a new row |
 | `row_key` | L | Folded client, a pipe, folded project. Years stay in this key |
 | `synced_at` | M | Writer timestamp |
+
+### Which id a row uses
+
+Two rules. They are not interchangeable.
+
+| Rule | Function | Used by | Result |
+| --- | --- | --- | --- |
+| Reviewed only | `reviewedProjectId` | v2 migration, the QB Project ID cell | A typed `confirmed_project_id` wins, including `manual`. Else a ticked `confirmed` uses `suggested_project_id`. Else the cell stays blank. A high-confidence suggestion is not copied. |
+| Validation | `effectiveProjectId` | `project_id_validation` only | Same typed-id and ticked-suggestion steps, and then an unticked high-confidence suggestion (`unreviewed_suggestion`). A low suggestion with the box clear has no id. |
+
+`parseQbProjectIdCell` returns `{ manual: true }` for the Manual label. That sentinel is not an id and is not null. A manual row is left out of id, name, and fuzzy matching. It is not missing an id, so the migration does not add a `needs_id` review row for it. An unticked row with a high-confidence suggestion stays blank and gets a `needs_id` review whose message is `suggested: <picklist label>`.
 
 ### `project_id_validation` — replace
 
@@ -194,6 +205,29 @@ Built. This is the contract with the v2 forecast's `qb_status` tab. The automati
 | `note` | F | Short note. Blank when there is nothing to say |
 
 One row per project per month that has QuickBooks activity. `paid` uses the payment month. `overdue` and `invoiced` use the due-date month. A project-month with no QuickBooks activity is absent. `raw_invoices.status` still uses `open` for an invoice that is not paid and not overdue. `forecast_status` maps that case to `invoiced`.
+
+### `forecast_migration_check` — replace
+
+Built. Written by **QBO Sync → Forecast v2 → Preview v2 migration** and by **Create v2 test copy**. It is a review aid for the person comparing the legacy grid to the new workbook. Rows here are not alerts.
+
+`difference` is `v2_value - legacy_value`, in dollars, rounded to cents. `status` is `ok` or `review`.
+
+| Column | Letter | Value |
+| --- | --- | --- |
+| `check` | A | `month_total`, `summary`, `summary_logic`, `row_counts`, `blank_client_total`, `id_status`, `needs_id`, `blank_client`, `formula`, `inactive_id`, `duplicate_id`, `color`, `uncarried_tab`, `amount`, or `outside_band` |
+| `v2_row` | B | 1-based row on the new Cash Flow Forecast tab. Blank on a count row |
+| `legacy_row` | C | 1-based row on the legacy tab |
+| `client` | D | Trimmed. Blank when the legacy Client cell is blank |
+| `project` | E | Trimmed |
+| `month` | F | `YYYY-MM` when the check is for one month |
+| `legacy_value` | G | Number or blank |
+| `v2_value` | H | Number or blank |
+| `difference` | I | `v2_value - legacy_value` when both are numbers. `0` on a count row |
+| `status` | J | `ok` or `review` |
+| `message` | K | One sentence, or a `name=count` list |
+| `synced_at` | L | Writer timestamp |
+
+Month totals cover every carried month, from 2026-01 through the last legacy month. A carried blank-Client row is included so those totals can be zero. `color` rows compare a legacy paid, overdue, or invoiced fill with `forecast_status`. They are never written to `alerts`.
 
 ### `raw_invoices` — replace
 

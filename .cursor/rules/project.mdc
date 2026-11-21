@@ -21,13 +21,13 @@ Source-specific code stays in the adapter. Adapters emit canonical records only.
 
 ## Writes
 
-The only write target is the hub spreadsheet (`HUB_SPREADSHEET_ID` Script Property). Machine-owned tabs: `raw_*`, `qb_projects`, `qb_project_picklist`, `*_exceptions`, `*_status`, `alerts`, `_sync_log`.
+The only write target is the hub spreadsheet (`HUB_SPREADSHEET_ID` Script Property), plus the v2 migration's one-time creation of a new test spreadsheet. Machine-owned tabs: `raw_*`, `qb_projects`, `qb_project_picklist`, `*_exceptions`, `*_status`, `alerts`, `_sync_log`, `forecast_migration_check`.
 
 `client_map` is human-maintained and read-only. The cash flow forecast, its Retainers tab, and the per-client retainer workbooks are read-only. A forecast row is one client plus one project. Invoice numbers are not a row key.
 
 ```text
-Bad:  Forecast!A1, Retainers!A1, client_map, any second workbook
-Good: raw_invoices, qb_projects, qb_project_picklist, forecast_exceptions, alerts, _sync_log
+Bad:  Forecast!A1, Retainers!A1, client_map, editing an existing forecast workbook
+Good: raw_invoices, qb_projects, qb_project_picklist, forecast_exceptions, forecast_migration_check, alerts, _sync_log, a newly created v2 test spreadsheet
 ```
 
 Alert rows land on the hub `alerts` tab. Slack delivery is a later, swappable step.
