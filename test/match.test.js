@@ -6,7 +6,7 @@ const {
   cashFlowAlerts,
   forecastHubRows,
 } = require('../src/apps-script/shared/match.js');
-const { previousCalendarMonth, forecastStatusRows } = require('../src/apps-script/shared/cash-window.js');
+const { previousCalendarMonth, missingLinkedInvoiceIds, forecastStatusRows } = require('../src/apps-script/shared/cash-window.js');
 
 const window = { start: '2026-09-01', end: '2026-09-30' };
 
@@ -213,6 +213,14 @@ test('forecast status uses the payment month for paid invoices and the due month
     { qb_project_id: '11', month: '2026-09-01', status: 'paid', amount: 100, doc_number: '1, 2', note: '2 invoices' },
     { qb_project_id: '11', month: '2026-10-01', status: 'invoiced', amount: 15, doc_number: '3', note: '' },
   ]);
+});
+
+test('status history adds payment invoices that are outside the lookback list', () => {
+  const extra = missingLinkedInvoiceIds(
+    [{ source_id: '1' }],
+    [{ linked_invoice_ids: ['1', '2'] }, { linked_invoice_ids: ['2', '3'] }],
+  );
+  assert.deepEqual(extra, ['2', '3']);
 });
 
 test('the closed month is the previous calendar month', () => {

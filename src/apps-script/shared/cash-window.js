@@ -38,6 +38,31 @@ function activityMonth(invoice) {
  *
  * @param {object[]} invoices
  */
+/**
+ * Invoice ids on payments that are not already in the lookback invoice list.
+ * Used to color forecast_status back to the v2 carry start without widening
+ * the one-month payment extract.
+ *
+ * @param {object[]} invoices
+ * @param {object[]} payments
+ */
+function missingLinkedInvoiceIds(invoices, payments) {
+  const seen = new Set();
+  for (const invoice of invoices || []) {
+    if (invoice && invoice.source_id != null) seen.add(String(invoice.source_id));
+  }
+  const extra = [];
+  for (const payment of payments || []) {
+    for (const id of (payment && payment.linked_invoice_ids) || []) {
+      const key = String(id);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      extra.push(key);
+    }
+  }
+  return extra;
+}
+
 function forecastStatusRows(invoices) {
   const groups = new Map();
   for (const invoice of invoices || []) {
@@ -133,6 +158,7 @@ const FORECAST_STATUS_HEADERS = ['qb_project_id', 'month', 'status', 'amount', '
 if (typeof module !== 'undefined') {
   module.exports = {
     previousCalendarMonth,
+    missingLinkedInvoiceIds,
     forecastStatusRows,
     invoiceHubRows,
     paymentHubRows,

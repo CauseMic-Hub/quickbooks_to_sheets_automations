@@ -206,6 +206,8 @@ Built. This is the contract with the v2 forecast's `qb_status` tab. The automati
 
 One row per project per month that has QuickBooks activity. `paid` uses the payment month. `overdue` and `invoiced` use the due-date month. A project-month with no QuickBooks activity is absent. `raw_invoices.status` still uses `open` for an invoice that is not paid and not overdue. `forecast_status` maps that case to `invoiced`.
 
+Paid rows on this tab run from `2026-01-01` through the lookback end, so the v2 grid can color every carried month. `raw_invoices`, `raw_payments`, and the exception list stay on the one-month lookback.
+
 ### `forecast_migration_check` — replace
 
 Built. Written by **QBO Sync → Forecast v2 → Preview v2 migration** and by **Create v2 test copy**. It is a review aid for the person comparing the legacy grid to the new workbook. Rows here are not alerts.

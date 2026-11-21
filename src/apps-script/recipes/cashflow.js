@@ -32,6 +32,19 @@ function runCashflowSync() {
       throw new Error('Balance Sheet did not include a cash total for ' + window.asOf);
     }
     var activeProjects = qboProjects();
+    var statusFrom = V2_CARRY_FROM + '-01';
+    var statusInvoices = invoices;
+    if (statusFrom <= window.end) {
+      var statusPayments = qboQuery('Payment', '', {
+        startDate: statusFrom,
+        endDate: window.end,
+        asOf: window.asOf,
+      });
+      statusInvoices = invoices.concat(_invoicesByIds(
+        missingLinkedInvoiceIds(invoices, statusPayments),
+        window.asOf,
+      ));
+    }
 
     var hubId = getHubSpreadsheetId();
     writeTab(hubId, CONFIG.hubTabs.invoices, INVOICE_HEADERS, invoiceHubRows(invoices), {
@@ -48,12 +61,12 @@ function runCashflowSync() {
       payroll_out: profit.payroll_out,
       other_out: profit.other_out,
     })], { mode: 'upsert', keyColumns: ['row_key'] });
-    writeTab(hubId, CONFIG.hubTabs.forecastStatus, FORECAST_STATUS_HEADERS, forecastStatusRows(invoices), {
+    writeTab(hubId, CONFIG.hubTabs.forecastStatus, FORECAST_STATUS_HEADERS, forecastStatusRows(statusInvoices), {
       mode: 'replace',
     });
 
     var forecast = readSnapshot(getForecastSpreadsheetId(), [CONFIG.forecastTabs.cashFlow]);
-    var grid = _tabValues(forecast, CONFIG.forecastTabs.cashFlow);
+    var grid = _snapshotTabValues(forecast, CONFIG.forecastTabs.cashFlow);
     var parsed = CONFIG.forecastLayout === 'legacy' ? parseLegacyCashFlow(grid) : parseV2CashFlow(grid);
     writeTab(hubId, CONFIG.hubTabs.forecast, FORECAST_HEADERS, forecastHubRows(parsed.cells), {
       mode: 'replace',
@@ -83,9 +96,9 @@ function runCashflowSync() {
     writeAlerts(cashFlowAlerts(exceptions, stampedAt).concat(projectAlerts));
     return {
       row_count: exceptions.length,
-      note: parsed.unparsed_project_id > 0
-        ? 'unparsed_project_id=' + parsed.unparsed_project_id
-        : '',
+      note: (parsed.unparsed_project_id > 0
+        ? 'unparsed_project_id=' + parsed.unparsed_project_id + ';'
+        : '') + 'status_from=' + statusFrom,
     };
   });
 }
@@ -111,7 +124,7 @@ function _invoicesByIds(ids, asOf) {
   return found;
 }
 
-function _tabValues(snapshot, title) {
+function _snapshotTabValues(snapshot, title) {
   var sheets = (snapshot && snapshot.sheets) || [];
   for (var index = 0; index < sheets.length; index += 1) {
     if (sheets[index].title === title) return sheets[index].values || [];
@@ -127,5 +140,5 @@ function _clientMapRows(hubId) {
     if (String((err && err.message) || err).indexOf('not found') === -1) throw err;
     return [];
   }
-  return objectsFromGrid(_tabValues(snapshot, CONFIG.reads.clientMap)).rows;
+  return objectsFromGrid(_snapshotTabValues(snapshot, CONFIG.reads.clientMap)).rows;
 }
