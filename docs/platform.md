@@ -137,7 +137,7 @@ The hub spreadsheet shows **QBO Sync**:
 4. Suggest project IDs (`runProjectIdSuggestions` in `tools/project-ids.js`)
 5. Validate project IDs (`runProjectIdValidation` in `tools/project-id-validation.js`)
 6. Run cash flow sync (`runCashflowSync` in `recipes/cashflow.js`)
-7. Forecast v2 → Preview v2 migration (sample), Create v2 test copy (sample), Preview v2 migration, Create v2 test copy (`tools/forecast-v2.js`)
+7. Forecast v2 → Preview v2 migration (sample), Create v2 test copy (sample), Preview v2 migration, Create v2 test copy (`tools/forecast-v2.js`), Create QuickBooks amounts copy (`tools/qb-cash-grid.js`)
 8. Install monthly triggers
 9. Remove triggers
 10. Developer → Inspect invoice project (`devInspectInvoiceProject` in `tools/dev.js`)
@@ -156,6 +156,8 @@ Validate project IDs reads hub `qb_projects` and `project_id_suggestions`, the l
 
 **Forecast v2** reads the legacy workbook and the hub tabs `project_id_suggestions`, `qb_projects`, and `forecast_status`. It does not run Suggest project IDs. Preview writes only `forecast_migration_check` on the hub. Create does that and also makes a new spreadsheet in the hub's Drive folder, then stores the id in `V2_TEST_FORECAST_ID`. Each create makes a new file. Sharing is left as Drive creates it. The sample menu items read `SAMPLE_LEGACY_FORECAST_ID`. The other two read `LEGACY_FORECAST_SPREADSHEET_ID`. Neither changes `FORECAST_SPREADSHEET_ID`.
 
+**Create QuickBooks amounts copy** makes another new spreadsheet, `Cash Flow from QuickBooks — TEST <date>`, and stores its id in `QB_CASH_GRID_ID`. The amounts are the `forecast_status` invoice totals: an open or overdue invoice stays in its due month, and a paid invoice is in the month it was paid. It copies editors and viewers from `V2_TEST_FORECAST_ID` when that property is set, otherwise from the hub. It does not write the legacy workbook or replace `V2_TEST_FORECAST_ID`.
+
 Cash flow sync reads QuickBooks and the v2 forecast, then writes `raw_invoices`, `raw_payments`, `raw_cash`, `forecast_status`, `raw_forecast`, `forecast_exceptions`, and `alerts` on the hub. An active project created within `CONFIG.newProjectWindowDays` (60) whose id is on no v2 forecast row becomes one `project_not_in_forecast` warning. **Install monthly triggers** is what puts the 11th at 6:00 Pacific, and the daily project refresh at 5:00 Pacific, onto the live script. Run it again after a push if a trigger is already installed.
 
 **Run health checks** calls `healthQbo()` and `healthSheets()` and shows both results in a dialog. One failure does not hide the other.
@@ -172,6 +174,7 @@ Cash flow sync reads QuickBooks and the v2 forecast, then writes `raw_invoices`,
 | `QBO_REALM_ID` | set by the callback | Company id from `realmId` |
 | `QBO_ENV` | no | `production` (default) or `sandbox` |
 | `SAMPLE_LEGACY_FORECAST_ID` | for health checks and the sample migration | First sample workbook. Read-only |
-| `V2_TEST_FORECAST_ID` | set by Create v2 test copy | Id of the newest test spreadsheet. Not the live forecast |
+| `V2_TEST_FORECAST_ID` | set by Create v2 test copy | Id of the newest typed-forecast test spreadsheet. Not the live forecast |
+| `QB_CASH_GRID_ID` | set by Create QuickBooks amounts copy | Id of the newest QuickBooks-amounts comparison file |
 | `SAMPLE_V2_FORECAST_ID` | for health checks | Second sample workbook |
 | `SLACK_WEBHOOK_URL` | no | Reserved for the notify placeholder |

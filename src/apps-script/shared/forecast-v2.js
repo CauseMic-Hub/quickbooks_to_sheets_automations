@@ -46,6 +46,8 @@ const MIGRATION_CHECK_HEADERS = [
   'message',
 ];
 
+const V2_PAID_FILL = '#6aa84f';
+
 const LEGEND_FALLBACK = {
   paid: '#38761d',
   pending_signature: '#e69138',
@@ -297,19 +299,29 @@ function cellOn(row, column) {
  *
  * @returns {{ key: string, formula: string }[]}
  */
-function v2StatusFormulas() {
-  const idExpr = 'IFERROR(REGEXEXTRACT($C2&"","\\((\\d+)\\)$"),IF(ISNUMBER($C2),TEXT($C2,"0"),IF(REGEXMATCH($C2&"","^\\d+$"),$C2&"","")))';
+function v2StatusFormulas(options) {
+  const settings = options || {};
+  const amountColumn = settings.amountColumn || 'I';
+  const idColumn = settings.idColumn || 'C';
+  const statusColumn = settings.statusColumn || 'D';
+  const idExpr = `IFERROR(REGEXEXTRACT($${idColumn}2&"","\\((\\d+)\\)$"),IF(ISNUMBER($${idColumn}2),TEXT($${idColumn}2,"0"),IF(REGEXMATCH($${idColumn}2&"","^\\d+$"),$${idColumn}2&"","")))`;
   const count = (status) => (
-    `IFERROR(COUNTIFS(INDIRECT("qb_status!A:A"),${idExpr},INDIRECT("qb_status!B:B"),I$1,INDIRECT("qb_status!C:C"),"${status}"),0)`
-    + `+IFERROR(COUNTIFS(INDIRECT("qb_status!A:A"),IFERROR(VALUE(${idExpr}),""),INDIRECT("qb_status!B:B"),I$1,INDIRECT("qb_status!C:C"),"${status}"),0)`
+    `IFERROR(COUNTIFS(INDIRECT("qb_status!A:A"),${idExpr},INDIRECT("qb_status!B:B"),${amountColumn}$1,INDIRECT("qb_status!C:C"),"${status}"),0)`
+    + `+IFERROR(COUNTIFS(INDIRECT("qb_status!A:A"),IFERROR(VALUE(${idExpr}),""),INDIRECT("qb_status!B:B"),${amountColumn}$1,INDIRECT("qb_status!C:C"),"${status}"),0)`
   );
-  const qb = (status) => `=IF(OR(NOT(ISNUMBER(I2)),${idExpr}=""),FALSE,${count(status)}>0)`;
-  return [
+  const qb = (status) => `=IF(OR(NOT(ISNUMBER(${amountColumn}2)),${idExpr}=""),FALSE,${count(status)}>0)`;
+  const rules = [
     { key: 'paid', formula: qb('paid') },
     { key: 'overdue', formula: qb('overdue') },
     { key: 'invoiced', formula: qb('invoiced') },
-    { key: 'pending_signature', formula: '=AND(ISNUMBER(I2),$D2="Pending Signature")' },
   ];
+  if (settings.pending !== false) {
+    rules.push({
+      key: 'pending_signature',
+      formula: `=AND(ISNUMBER(${amountColumn}2),$${statusColumn}2="Pending Signature")`,
+    });
+  }
+  return rules;
 }
 
 function readmeLines(options) {
@@ -505,6 +517,9 @@ function buildV2Forecast(input) {
   const colorByHex = new Map();
   for (const entry of legend) {
     if (entry.color && !colorByHex.has(entry.color)) colorByHex.set(entry.color, entry.key);
+  }
+  for (const entry of legend) {
+    if (entry.key === 'paid') entry.color = V2_PAID_FILL;
   }
   const suggestions = indexSuggestions(source.suggestions);
   const projectsById = indexProjects(source.qbProjects);

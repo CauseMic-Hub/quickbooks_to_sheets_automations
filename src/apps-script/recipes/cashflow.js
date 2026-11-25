@@ -33,11 +33,12 @@ function runCashflowSync() {
     }
     var activeProjects = qboProjects();
     var statusFrom = V2_CARRY_FROM + '-01';
+    var statusTo = V2_CARRY_FROM.slice(0, 4) + '-12-31';
     var statusInvoices = invoices;
-    if (statusFrom <= window.end) {
+    if (statusFrom <= statusTo) {
       var statusPayments = qboQuery('Payment', '', {
         startDate: statusFrom,
-        endDate: window.end,
+        endDate: statusTo,
         asOf: window.asOf,
       });
       statusInvoices = invoices.concat(_invoicesByIds(
@@ -98,7 +99,7 @@ function runCashflowSync() {
       row_count: exceptions.length,
       note: (parsed.unparsed_project_id > 0
         ? 'unparsed_project_id=' + parsed.unparsed_project_id + ';'
-        : '') + 'status_from=' + statusFrom,
+        : '') + 'status_from=' + statusFrom + ';status_to=' + statusTo,
     };
   });
 }

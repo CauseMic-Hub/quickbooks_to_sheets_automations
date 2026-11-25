@@ -86,7 +86,7 @@ Machine-owned tabs:
 
 The hub's `client_map` tab is human-maintained and read-only for the automation. Recipes may list it under `hub.reads`.
 
-The cash flow forecast workbook (`FORECAST_SPREADSHEET_ID`), the legacy workbook (`LEGACY_FORECAST_SPREADSHEET_ID`), and the per-client retainer spreadsheets are read-only. Do not write them, and do not add a forecast tab to the hub. The v2 migration may create a new spreadsheet named `Cash Flow Forecast v2 — TEST <date>` in the hub's Drive folder and save that id in `V2_TEST_FORECAST_ID`. That run does not edit an existing forecast file.
+The cash flow forecast workbook (`FORECAST_SPREADSHEET_ID`), the legacy workbook (`LEGACY_FORECAST_SPREADSHEET_ID`), and the per-client retainer spreadsheets are read-only. Do not write them, and do not add a forecast tab to the hub. The v2 migration may create a new spreadsheet named `Cash Flow Forecast v2 — TEST <date>` in the hub's Drive folder and save that id in `V2_TEST_FORECAST_ID`. Create QuickBooks amounts copy may create `Cash Flow from QuickBooks — TEST <date>` and save that id in `QB_CASH_GRID_ID`. Neither run edits an existing forecast file.
 
 `replace` rewrites a machine-owned tab each run. `append` adds rows. `upsert` updates rows with the same `key_column` and keeps the rest. Every row on a recipe's `raw_*` and `*_exceptions` tabs includes `key_column`.
 

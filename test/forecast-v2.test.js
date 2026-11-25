@@ -143,6 +143,7 @@ describe('v2 forecast migration', () => {
     assert.equal(colors.every((row) => row.status === 'review'), true);
     const legend = Object.fromEntries(model.legend.map((entry) => [entry.key, entry.mode]));
     assert.equal(legend.paid, 'automatic');
+    assert.equal(model.legend.find((entry) => entry.key === 'paid').color, '#6aa84f');
     assert.equal(legend.pending_signature, 'automatic');
     assert.equal(legend.overdue, 'automatic');
     assert.equal(legend.invoiced, 'automatic');
