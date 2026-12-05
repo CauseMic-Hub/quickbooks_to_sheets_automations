@@ -17,6 +17,7 @@ credentials.json
 /samples/*
 !/samples/.gitkeep
 
+
 # Private forecast snapshots downloaded from Drive. Read locally, never commit.
 /fixtures/live/*
 !/fixtures/live/.gitkeep
